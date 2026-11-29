@@ -82,10 +82,10 @@ To run the tests locally, use `python manage.py test` in `backend/` with the vir
 
 | Who | Do this | When to connect your work |
 | --- | --- | --- |
-| **1 · Database and books** | Set up the database. Build draft creation, editing, publishing and public search. Set up the team board. | Agree on book fields with 2 and 4. Connect publish after 2 can confirm a file. |
-| **2 · Server, login and files** | Start Django. Build registration, login and logout. Validate PDF/EPUB, reject duplicates and store files privately. Let authorized librarians confirm an upload. | Use 1's book tables. Check login through Next.js with 3. Test uploads with 4. |
-| **3 · Public pages** | Start Next.js. Build signup, login, search and book details. Make the shared code that calls the server. | Start with example responses. Connect login when 2 is ready, and search when 1 is ready. |
-| **4 · Librarian pages** | Build the book list and form, then add Upload, Confirm and Publish. Lead the demo. | Start with an example draft. Use 3's shared code, 1's draft and publish calls, and 2's upload and confirm calls. |
+| **Ali Shahbazi · Database and books** | Set up the database. Build draft creation, editing, publishing and public search. Set up the team board. | Agree on book fields with Nastaran Emami and Mahtab Ranjbar. Connect publishing after file confirmation works. |
+| **Nastaran Emami · Backend, login and files** | Start Django. Build registration, login and logout. Validate PDF/EPUB, reject duplicates and store files privately. Let authorized librarians confirm an upload. | Use Ali Shahbazi's book tables. Check login with Alireza Derisavi and test uploads with Mahtab Ranjbar. |
+| **Alireza Derisavi · Public frontend** | Start Next.js. Build signup, login, search and book details. Make the shared code that calls the server. | Start with example responses. Connect login with Nastaran Emami and search with Ali Shahbazi. |
+| **Mahtab Ranjbar · Librarian frontend** | Build the book list and form, then add Upload, Confirm and Publish. Lead the demo. | Start with an example draft. Use Alireza Derisavi's shared client, Ali Shahbazi's draft and publish calls, and Nastaran Emami's upload and confirm calls. |
 
 ## What the screens send
 
