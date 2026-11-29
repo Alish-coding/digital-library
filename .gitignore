@@ -13,3 +13,5 @@ out/
 private_media/
 media/
 *.sqlite3
+next-env.d.ts
+*.tsbuildinfo

@@ -2,10 +2,61 @@
 
 Build a Persian digital library. A librarian adds books. Visitors search and see the books they have permission to see. Use **Next.js** for the website, **Django + Django Ninja** for the server, and **PostgreSQL** for the database.
 
-## Repository folders
+## Where do I start coding?
 
-- `frontend/` is where Member 3 starts the Next.js app.
-- `backend/` is where Member 2 starts the Django app with Member 1.
+| What you want to change | Open this file |
+| --- | --- |
+| Home page and future public search | [frontend/app/page.tsx](frontend/app/page.tsx) |
+| Shared header and Persian right-to-left layout | [frontend/app/layout.tsx](frontend/app/layout.tsx) |
+| Librarian book pages | [frontend/app/admin/resources/page.tsx](frontend/app/admin/resources/page.tsx) |
+| Start Django or run a migration | [backend/manage.py](backend/manage.py) |
+| Add API routes | [backend/config/api.py](backend/config/api.py) |
+| Add database models | [backend/catalog/models.py](backend/catalog/models.py) |
+
+Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. Sign-in, book forms, uploads and search are Sprint 1 work.
+
+## Open the starter on your computer
+
+Install Node.js 22.13 or newer, the version of pnpm listed in `frontend/package.json`, Python 3.12 or 3.13, and PostgreSQL. There is no hosted demo. The GitHub page shows the source code.
+
+In one terminal, from the repository folder:
+
+```bash
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts.
+
+In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
+
+```sql
+CREATE ROLE library_dev LOGIN;
+\password library_dev
+CREATE DATABASE library_dev OWNER library_dev;
+```
+
+In a second terminal, from the repository folder:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+On Windows PowerShell, use `py -m venv .venv`, then `.\.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .env`.
+
+Edit `backend/.env` and set `DB_PASSWORD` to your local password. Then, from `backend/` in the same terminal:
+
+```bash
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Back on the home page, click **بررسی اتصال به سرور**. Next.js forwards the request to Django. The team should commit a small change on its own branch and open a pull request when it works.
 
 ## Four sprints
 
@@ -43,4 +94,4 @@ For the server, keep three jobs clear: `upload_resource_file(user, book_id, file
 
 Try publishing an incomplete book and uploading a bad or duplicate file. Each should fail clearly. Then publish a valid book, log out and find it by title. A guest should never see a draft or a private file link. Keep the file private even after its description is published. Use real data for this demo and record what passed and what still needs work.
 
-This is a starting plan. The instructor's PDF contains the full requirements. The setup and login flow still need a real browser test once the app exists.
+This is a starting plan. The instructor's PDF contains the full requirements. The sign-in flow and full Sprint 1 demo still need implementation and testing.
