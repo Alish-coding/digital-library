@@ -62,6 +62,7 @@ Back on the home page, click **بررسی اتصال به سرور**. Next.js fo
 
 GitHub Actions runs the Django checks, migrations on a temporary PostgreSQL database, backend tests, frontend tests and the Next.js build. It runs on pushes and pull requests. See the [Actions tab](https://github.com/Alish-coding/digital-library/actions).
 
+- Keep each commit focused on one change. Write a short message that names what changed, such as `Add category model and validation tests`. Add a commit body when the reason or a trade-off needs explanation.
 - Give each change a clear purpose and use names that explain what the code handles.
 - Keep page rendering in Next.js, business rules in Django services, and database work in models or repository functions.
 - Add a unit test when you change a business rule. Cover the normal case plus a rejection or edge case. Use an API or database test when the parts need to work together.
