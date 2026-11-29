@@ -58,6 +58,17 @@ python manage.py runserver 127.0.0.1:8000
 
 Back on the home page, click **بررسی اتصال به سرور**. Next.js forwards the request to Django. The team should commit a small change on its own branch and open a pull request when it works.
 
+## Before you merge
+
+GitHub Actions runs the Django checks, migrations on a temporary PostgreSQL database, backend tests, frontend tests and the Next.js build. It runs on pushes and pull requests. See the [Actions tab](https://github.com/Alish-coding/digital-library/actions).
+
+- Give each change a clear purpose and use names that explain what the code handles.
+- Keep page rendering in Next.js, business rules in Django services, and database work in models or repository functions.
+- Add a unit test when you change a business rule. Cover the normal case plus a rejection or edge case. Use an API or database test when the parts need to work together.
+- Ask one teammate to review. Merge after the checks are green. Keep secrets, private files and real user data out of the repository.
+
+To run the tests locally, use `python manage.py test` in `backend/` with the virtual environment active and the local settings configured. Use `pnpm test` in `frontend/`.
+
 ## Four sprints
 
 | Sprint | What we show at the end |

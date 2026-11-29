@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+import { serverIsHealthy } from "../lib/server-health";
+
+const connectionError = "اتصال برقرار نشد. بررسی کنید که Django اجرا شده باشد.";
+
 export default function HomePage() {
   const [status, setStatus] = useState("");
   const [checking, setChecking] = useState(false);
@@ -11,15 +15,10 @@ export default function HomePage() {
     setStatus("در حال بررسی اتصال…");
 
     try {
-      const response = await fetch("/api/v1/health", { cache: "no-store" });
-      if (!response.ok) throw new Error("Health check failed");
-
-      const result = await response.json();
-      if (result.data?.status !== "ok") throw new Error("Unexpected response");
-
-      setStatus("اتصال به Django برقرار است.");
+      const healthy = await serverIsHealthy();
+      setStatus(healthy ? "اتصال به Django برقرار است." : connectionError);
     } catch {
-      setStatus("اتصال برقرار نشد. بررسی کنید که Django اجرا شده باشد.");
+      setStatus(connectionError);
     } finally {
       setChecking(false);
     }
