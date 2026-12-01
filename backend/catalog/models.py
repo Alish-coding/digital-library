@@ -48,6 +48,48 @@ class Category(models.Model):
         return self.name
 
 
+class Author(models.Model):
+    name = models.CharField(max_length=255, db_index=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(name=""), name="author_name_not_empty"),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name="author_version_positive"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Publisher(models.Model):
+    name = models.CharField(max_length=255)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(name=""), name="publisher_name_not_empty"),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name="publisher_version_positive"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(name=""), name="tag_name_not_empty"),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name="tag_version_positive"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Resource(models.Model):
     """A book whose metadata can be filled in while it is a draft."""
 
@@ -61,6 +103,9 @@ class Resource(models.Model):
 
     governing_collection = models.ForeignKey(Collection, on_delete=models.PROTECT)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, null=True, blank=True)
+    publisher = models.ForeignKey(Publisher, on_delete=models.PROTECT, null=True, blank=True)
+    authors = models.ManyToManyField(Author, through="ResourceAuthor", blank=True)
+    tags = models.ManyToManyField(Tag, through="ResourceTag", blank=True)
     title = models.CharField(max_length=500, null=True, blank=True)
     language = models.CharField(max_length=12, null=True, blank=True)
     publication_year = models.PositiveIntegerField(null=True, blank=True)
@@ -94,4 +139,33 @@ class Resource(models.Model):
                 ),
                 name="resource_publication_date_valid",
             ),
+        ]
+
+
+class ResourceAuthor(models.Model):
+    """An author credit in a book's display order."""
+
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name="author_links")
+    author = models.ForeignKey(Author, on_delete=models.PROTECT)
+    position = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ("position", "id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("resource", "author"), name="resource_author_unique"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(position__gte=1), name="resource_author_position_positive"
+            ),
+        ]
+
+
+class ResourceTag(models.Model):
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE)
+    tag = models.ForeignKey(Tag, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("resource", "tag"), name="resource_tag_unique"),
         ]
