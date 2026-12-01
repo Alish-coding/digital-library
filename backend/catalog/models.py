@@ -1,4 +1,7 @@
+from uuid import uuid4
+
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -106,6 +109,10 @@ class Resource(models.Model):
     publisher = models.ForeignKey(Publisher, on_delete=models.PROTECT, null=True, blank=True)
     authors = models.ManyToManyField(Author, through="ResourceAuthor", blank=True)
     tags = models.ManyToManyField(Tag, through="ResourceTag", blank=True)
+    current_file_version = models.ForeignKey(
+        "FileVersion", on_delete=models.RESTRICT, null=True, blank=True,
+        related_name="+",
+    )
     title = models.CharField(max_length=500, null=True, blank=True)
     language = models.CharField(max_length=12, null=True, blank=True)
     publication_year = models.PositiveIntegerField(null=True, blank=True)
@@ -141,6 +148,19 @@ class Resource(models.Model):
             ),
         ]
 
+    def clean(self):
+        super().clean()
+        if self.current_file_version_id is None:
+            return
+        if not FileVersion.objects.filter(
+            pk=self.current_file_version_id,
+            resource_id=self.pk,
+            state=FileVersion.State.CONFIRMED,
+        ).exists():
+            raise ValidationError({
+                "current_file_version": "Select a confirmed file version for this book."
+            })
+
 
 class ResourceAuthor(models.Model):
     """An author credit in a book's display order."""
@@ -168,4 +188,71 @@ class ResourceTag(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=("resource", "tag"), name="resource_tag_unique"),
+        ]
+
+
+class StoredFile(models.Model):
+    """Metadata for bytes kept in private storage."""
+
+    class Type(models.TextChoices):
+        PDF = "pdf", "PDF"
+        EPUB = "epub", "EPUB"
+
+    storage_key = models.UUIDField(default=uuid4, unique=True, editable=False)
+    sha256 = models.CharField(max_length=64, unique=True)
+    file_type = models.CharField(max_length=4, choices=Type.choices)
+    size_bytes = models.PositiveBigIntegerField()
+    original_name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(sha256__regex=r"^[0-9a-f]{64}$"),
+                name="stored_file_sha256_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(file_type__in=("pdf", "epub")),
+                name="stored_file_type_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(size_bytes__gt=0), name="stored_file_size_positive"
+            ),
+        ]
+
+
+class FileVersion(models.Model):
+    """A book's pending, confirmed, or rejected file."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        REJECTED = "rejected", "Rejected"
+
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name="file_versions")
+    stored_file = models.ForeignKey(StoredFile, on_delete=models.PROTECT)
+    number = models.PositiveIntegerField()
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    state = models.CharField(max_length=9, choices=State.choices, default=State.PENDING)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("resource", "number"), name="file_version_number_unique"),
+            models.UniqueConstraint(
+                fields=("resource",),
+                condition=models.Q(state="pending"),
+                name="file_version_one_pending_per_resource",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(number__gte=1), name="file_version_number_positive"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(state="confirmed", confirmed_at__isnull=False)
+                    | models.Q(state__in=("pending", "rejected"), confirmed_at__isnull=True)
+                ),
+                name="file_version_state_and_confirmation_valid",
+            ),
         ]
