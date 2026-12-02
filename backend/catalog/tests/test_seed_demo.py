@@ -92,6 +92,23 @@ class SeedDemoTests(TestCase):
         self.assertFalse(StoredFile.objects.exists())
         self.assertFalse(any(self.root.iterdir()))
 
+    @override_settings(DEBUG=True)
+    def test_rerun_restores_a_missing_pdf_and_preserves_a_changed_pdf(self):
+        with patch.dict("os.environ", {"LIBRARY_DEMO_PASSWORD": "strong-test-passphrase-demo-52"}):
+            self.seed()
+        stored = StoredFile.objects.get(original_name="demo-public.pdf")
+        path = self.root / str(stored.storage_key)
+        original = path.read_bytes()
+        path.unlink()
+        self.seed()
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(FileVersion.objects.count(), 2)
+
+        path.write_bytes(b"local change")
+        with self.assertRaisesMessage(CommandError, "has changed"):
+            self.seed()
+        self.assertEqual(path.read_bytes(), b"local change")
+
     @override_settings(DEBUG=False)
     def test_seed_requires_local_demo_settings(self):
         with self.assertRaisesMessage(CommandError, "Use seed_demo with local demo settings"):

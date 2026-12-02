@@ -70,15 +70,39 @@ def seed_book(collection, title, policy, category, author, publisher, tag):
     return book
 
 
+def store_sample(storage, key, content, created_files):
+    saved_key = storage.save(key, ContentFile(content))
+    created_files.append(saved_key)
+    if saved_key != key:
+        raise CommandError("The demo file could not be stored under its private key.")
+
+
 def publish_sample(book, actor, filename, storage, created_files):
+    content = (FIXTURES / filename).read_bytes()
+    digest = sha256(content).hexdigest()
     if book.status == Resource.Status.PUBLISHED:
+        version = book.current_file_version
+        if not version or version.resource_id != book.pk or version.state != FileVersion.State.CONFIRMED:
+            raise CommandError(f"Demo book {book.pk} needs its own confirmed file.")
+        stored_file = version.stored_file
+        if (stored_file.sha256, stored_file.size_bytes, stored_file.file_type) != (
+            digest, len(content), StoredFile.Type.PDF,
+        ):
+            raise CommandError(f"Demo book {book.pk} has unexpected file metadata.")
+        key = str(stored_file.storage_key)
+        try:
+            with storage.open(key, "rb") as existing:
+                if existing.read(len(content) + 1) != content:
+                    raise CommandError(f"The stored demo file {filename} has changed.")
+        except FileNotFoundError:
+            store_sample(storage, key, content, created_files)
+        enqueue_file_processing(version.pk)
         return
     if book.file_versions.exists():
         raise CommandError(f"Demo book {book.pk} already has a file version.")
 
-    content = (FIXTURES / filename).read_bytes()
     stored_file, created = StoredFile.objects.get_or_create(
-        sha256=sha256(content).hexdigest(),
+        sha256=digest,
         defaults={
             "file_type": StoredFile.Type.PDF,
             "size_bytes": len(content),
@@ -88,11 +112,7 @@ def publish_sample(book, actor, filename, storage, created_files):
     if not created:
         raise CommandError(f"The demo file {filename} is already registered for another upload.")
 
-    key = str(stored_file.storage_key)
-    saved_key = storage.save(key, ContentFile(content))
-    created_files.append(saved_key)
-    if saved_key != key:
-        raise CommandError("The demo file could not be stored under its private key.")
+    store_sample(storage, str(stored_file.storage_key), content, created_files)
 
     file_version = FileVersion.objects.create(
         resource=book, stored_file=stored_file, number=1, created_by=actor,
@@ -156,6 +176,8 @@ class Command(BaseCommand):
                 if draft.access_policy_id is None:
                     draft.access_policy = public_policy
                     draft.save(update_fields=["access_policy"])
+                if draft.status != Resource.Status.DRAFT or draft.access_policy_id != public_policy.pk:
+                    raise CommandError("Existing demo draft does not match the expected status or policy.")
                 public = seed_book(
                     history, "تاریخ ایران - کتاب عمومی", public_policy, category, author, publisher, tag,
                 )
