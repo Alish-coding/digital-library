@@ -111,6 +111,13 @@ class Tag(models.Model):
         return self.name
 
 
+class AccessPolicy(models.Model):
+    """Control guest visibility of a published resource."""
+
+    code = models.SlugField(max_length=32, unique=True)
+    allows_public_view = models.BooleanField(default=False)
+
+
 class Resource(models.Model):
     """A book whose metadata can be filled in while it is a draft."""
 
@@ -125,6 +132,7 @@ class Resource(models.Model):
     governing_collection = models.ForeignKey(Collection, on_delete=models.PROTECT)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, null=True, blank=True)
     publisher = models.ForeignKey(Publisher, on_delete=models.PROTECT, null=True, blank=True)
+    access_policy = models.ForeignKey(AccessPolicy, on_delete=models.PROTECT, null=True, blank=True)
     authors = models.ManyToManyField(Author, through="ResourceAuthor", blank=True)
     tags = models.ManyToManyField(Tag, through="ResourceTag", blank=True)
     current_file_version = models.ForeignKey(

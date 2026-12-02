@@ -60,7 +60,9 @@ Back on the home page, click **بررسی اتصال به سرور**. Next.js fo
 
 ## Starter demo data
 
-On a local demo database, apply the migrations, then run `python manage.py seed_demo` from `backend/` with the backend virtual environment active and `DJANGO_DEBUG=1`. The command creates two demo collections, sample form choices, and one draft. It prints the IDs assigned by PostgreSQL. Repeating the command with the same sample names reuses the records.
+On a local demo database, activate the backend virtual environment and apply the migrations. Keep `DJANGO_DEBUG=1`. Set `LIBRARY_DEMO_PASSWORD` to a strong local password in your shell or local `backend/.env`, then run `python manage.py seed_demo` from `backend/`.
+
+The command creates `demo_librarian` for the history collection, `demo_librarian_b` for the science collection, and `demo_reader` as a regular account. To test signup, use a fresh username. The command prints the IDs of a draft, a published public book, and a published restricted book. Their sample PDFs stay in private storage under `backend/private_media/` by default. Repeating the command with the same sample names reuses the records and keeps existing passwords.
 
 ## Before you merge
 
