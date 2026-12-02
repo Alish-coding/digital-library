@@ -256,3 +256,49 @@ class FileVersion(models.Model):
                 name="file_version_state_and_confirmation_valid",
             ),
         ]
+
+
+class ProcessingJob(models.Model):
+    """Track the extraction work associated with a file version."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+
+    file_version = models.OneToOneField(
+        FileVersion, on_delete=models.CASCADE, related_name="processing_job",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AuditEvent(models.Model):
+    """Record an operation without storing request contents or secrets."""
+
+    class Outcome(models.TextChoices):
+        SUCCESS = "success", "Success"
+        DENIED = "denied", "Denied"
+        FAILED = "failed", "Failed"
+
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=64)
+    target_type = models.CharField(max_length=64)
+    target_id = models.PositiveBigIntegerField()
+    outcome = models.CharField(max_length=16, choices=Outcome.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=("target_type", "target_id", "created_at"), name="audit_event_target_time_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(action="") & ~models.Q(target_type="") & models.Q(target_id__gt=0)
+                ),
+                name="audit_event_target_action_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(outcome__in=("success", "denied", "failed")),
+                name="audit_event_outcome_valid",
+            ),
+        ]
