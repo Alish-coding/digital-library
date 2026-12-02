@@ -83,16 +83,16 @@ To run the tests locally, use `python manage.py test` in `backend/` with the vir
 | **1 · Required** | A librarian signs in, adds a book, uploads and confirms its file, and publishes it. A guest finds the book. |
 | **2 · Required** | Accounts, subscriptions and permissions work. Staff can manage and archive books, import in batches and replace files. Persian search adds filters and searches inside files. |
 | **3 · Required** | Users can preview, read or download PDF and EPUB according to their permissions. Finish reports, security checks, backup, tests and the final demo. |
-| **4 · Optional** | Pick extras if the required work is ready, such as OCR for scans, automated tests or smart search. |
+| **4 · Optional** | Pick extras if the required work is ready, such as OCR for scans, automated browser tests or smart search. |
 
 ## Sprint 1 — Who does what?
 
 | Who | Do this | When to connect your work |
 | --- | --- | --- |
-| **Ali Shahbazi · Database and books** | Set up the database. Build draft creation, editing, publishing and public search. Set up the team board. | Agree on book fields with Nastaran Emami and Mahtab Ranjbar. Connect publishing after file confirmation works. |
+| **Ali Shahbazi · Database and books** | Set up the database. Build draft creation, editing, publishing and public search. Prepare the demo data and run final acceptance. | Agree on book fields with Nastaran Emami and Mahtab Ranjbar. Connect publishing after file confirmation works. |
 | **Nastaran Emami · Backend, login and files** | Start Django. Build registration, login and logout. Validate PDF/EPUB, reject duplicates and store files privately. Let authorized librarians confirm an upload. | Use Ali Shahbazi's book tables. Check login with Alireza Derisavi and test uploads with Mahtab Ranjbar. |
 | **Alireza Derisavi · Public frontend** | Start Next.js. Build signup, login, search and book details. Make the shared code that calls the server. | Start with example responses. Connect login with Nastaran Emami and search with Ali Shahbazi. |
-| **Mahtab Ranjbar · Librarian frontend** | Build the book list and form, then add Upload, Confirm and Publish. Lead the demo. | Start with an example draft. Use Alireza Derisavi's shared client, Ali Shahbazi's draft and publish calls, and Nastaran Emami's upload and confirm calls. |
+| **Mahtab Ranjbar · Librarian frontend** | Build the book list and form, then add Upload, Confirm and Publish. Test the panel. | Start with an example draft. Use Alireza Derisavi's shared client, Ali Shahbazi's draft and publish calls, and Nastaran Emami's upload and confirm calls. |
 
 ## What the screens send
 
