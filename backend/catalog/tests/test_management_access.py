@@ -62,6 +62,14 @@ class ManagementAccessTests(TestCase):
                 missing = self.assert_access_error(404, "NOT_FOUND", actor, "resources.change_resource", 0)
                 self.assertEqual(hidden, missing)
 
+    def test_management_list_returns_newest_in_scope_ids_first(self):
+        actor = self.librarian("history", self.history)
+        self.grant(actor, "view_resource")
+        newer = Resource.objects.create(governing_collection=self.history)
+        self.assertQuerySetEqual(
+            managed_resources(actor, "resources.view_resource"), [newer, self.history_book],
+        )
+
     def test_write_actions_require_their_specific_permission(self):
         actor = self.librarian("uploader", self.history)
         self.grant(actor, "upload_file")

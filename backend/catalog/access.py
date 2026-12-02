@@ -43,4 +43,4 @@ def require_management(actor, permission, collection_id=None):
 def managed_resources(actor, permission):
     """Scope books before listing, counting, or looking up a management target."""
     collections = managed_collections(actor, permission)
-    return Resource.objects.filter(governing_collection__in=collections)
+    return Resource.objects.filter(governing_collection__in=collections).order_by("-pk")
