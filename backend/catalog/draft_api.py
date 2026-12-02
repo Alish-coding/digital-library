@@ -1,11 +1,12 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
 from django.http import JsonResponse
-from ninja import Router, Schema
+from ninja import Header, Router, Schema
 from ninja.security import django_auth
 from pydantic import ConfigDict, Field, field_validator
 
-from catalog import drafts
+from catalog import drafts, publication
 from catalog.access import managed_resources
 
 router = Router(auth=django_auth)
@@ -50,9 +51,13 @@ class EditDraft(DraftInput):
     governing_collection_id: Id | None = None
 
 
-def submitted_fields(request, payload):
+def require_json(request):
     if request.content_type != "application/json":
         raise drafts.invalid("body", "Send the request as JSON.")
+
+
+def submitted_fields(request, payload):
+    require_json(request)
     fields = payload.model_dump(exclude_unset=True, exclude={"expected_version"})
     if "governing_collection_id" in fields and fields["governing_collection_id"] is None:
         raise drafts.invalid("governing_collection_id", "Choose a collection.")
@@ -86,3 +91,21 @@ def create_book(request, payload: CreateDraft):
 def edit_book(request, resource_id: Id, payload: EditDraft):
     fields = submitted_fields(request, payload)
     return {"data": drafts.update_resource(request.user, resource_id, fields, payload.expected_version)}
+
+
+class BookVersion(Schema):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_version: Id
+
+
+@router.post("/resources/{resource_id}/files/{version_id}/confirm")
+def confirm_file(request, resource_id: Id, version_id: Id, payload: BookVersion):
+    require_json(request)
+    return {"data": publication.confirm_file_version(request.user, resource_id, version_id, payload.expected_version)}
+
+
+@router.post("/resources/{resource_id}/publish")
+def publish_book(request, resource_id: Id, payload: BookVersion,
+                 idempotency_key: UUID = Header(..., alias="Idempotency-Key")):
+    require_json(request)
+    return {"data": publication.publish_resource(request.user, resource_id, payload.expected_version, idempotency_key)}

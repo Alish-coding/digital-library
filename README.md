@@ -13,7 +13,7 @@ Build a Persian digital library. A librarian adds books. Visitors search and see
 | Add API routes | [backend/config/api.py](backend/config/api.py) |
 | Add database models | [backend/catalog/models.py](backend/catalog/models.py) |
 
-Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. The librarian catalog and draft APIs are available on the draft feature branch. Sign-in, book forms, uploads and public search are separate Sprint 1 tasks.
+Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. This branch includes the librarian catalog, draft, file confirmation and publication APIs. Sign-in, book forms, uploads and public search are separate Sprint 1 tasks.
 
 ## Open the starter on your computer
 
@@ -102,8 +102,8 @@ Use `/api/v1` before the paths below. Send a fresh CSRF token on writes. The tok
 | --- | --- | --- |
 | Account | `POST /auth/register` with username, email and password. `POST /auth/login` with username and password. | Account details. Login also starts the session. Use `GET /users/me` on reload and `POST /auth/logout` to leave. |
 | Draft | `POST /admin/resources` with the collection ID. Add title, language and category now or later with `PATCH /admin/resources/{id}`. Edits include the version you last saw. | Book ID and current version. |
-| File | `POST /admin/resources/{id}/files` with a form field named `file`. Then `POST /admin/resources/{id}/files/{version_id}/confirm` with the last book version. | First the pending file ID, then the updated book and new version. |
-| Publish | `POST /admin/resources/{id}/publish` with the latest book version and one request key per publish attempt. Keep the same key if you retry. | The published book. Incomplete books stay as drafts. |
+| File | `POST /admin/resources/{id}/files` with a form field named `file`. Then `POST /admin/resources/{id}/files/{version_id}/confirm` with JSON `{"expected_version": 1}` (use the actual book version). | First the pending file ID, then the updated book and new version. |
+| Publish | `POST /admin/resources/{id}/publish` with JSON `{"expected_version": 2}` (use the actual version) and a UUID in the `Idempotency-Key` header. Keep the same key and version for a retry. | The published book. Incomplete books stay as drafts. |
 | Search | `GET /search?q=Iran`, then `GET /resources/{id}` to open a result. | Visible books and their count, then the selected book's details. |
 
 For the server, keep three jobs clear: `upload_resource_file(user, book_id, file)` returns a pending file ID. `publish_resource(user, book_id, version, key)` checks the book and returns its new state. `search_resources(user, query, page, page_size)` returns only the books that user may see. Django checks permissions even if someone skips the website.

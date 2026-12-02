@@ -341,3 +341,18 @@ class AuditEvent(models.Model):
                 name="audit_event_outcome_valid",
             ),
         ]
+
+
+class PublicationReceipt(models.Model):
+    """The first successful response for one librarian's publish request."""
+
+    actor = models.ForeignKey(User, on_delete=models.CASCADE)
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE)
+    key = models.UUIDField()
+    expected_version = models.PositiveIntegerField()
+    response = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("actor", "resource", "key"), name="unique_publication_request"),
+        ]
