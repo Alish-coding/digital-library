@@ -4,14 +4,22 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from ninja import NinjaAPI
 
+from catalog.access import ManagementAccessError
+
 api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
+
+
+@api.exception_handler(ManagementAccessError)
+def management_access_failure(request, error):
+    return JsonResponse(
+        {"error": {"code": error.code, "message": str(error)}},
+        status=error.status,
+    )
 
 
 @api.get("/health")
 def health(request):
-    response = JsonResponse({"data": {"status": "ok"}})
-    response["Cache-Control"] = "no-store"
-    return response
+    return JsonResponse({"data": {"status": "ok"}})
 
 
 @never_cache
