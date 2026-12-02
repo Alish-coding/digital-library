@@ -144,6 +144,10 @@ class Resource(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        permissions = [
+            ("upload_file", "Can upload and confirm resource files"),
+            ("publish_resource", "Can publish resources"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(version__gte=1), name="resource_version_positive"
