@@ -30,6 +30,24 @@ class Collection(models.Model):
         return self.name
 
 
+class LibrarianCollectionScope(models.Model):
+    """Assign a collection to an account whose librarian permissions are checked separately."""
+
+    librarian = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="collection_scopes",
+    )
+    collection = models.ForeignKey(
+        Collection, on_delete=models.CASCADE, related_name="librarian_scopes",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("librarian", "collection"), name="librarian_collection_scope_unique",
+            ),
+        ]
+
+
 class Category(models.Model):
     """A topic used to classify a book."""
 
