@@ -89,10 +89,10 @@ To run the tests locally, use `python manage.py test` in `backend/` with the vir
 
 | Who | Do this | When to connect your work |
 | --- | --- | --- |
-| **Ali Shahbazi · Database and books** | Set up the database. Build draft creation, editing, publishing and public search. Prepare the demo data and run final acceptance. | Agree on book fields with Nastaran Emami and Mahtab Ranjbar. Connect publishing after file confirmation works. |
-| **Nastaran Emami · Backend, login and files** | Start Django. Build registration, login and logout. Validate PDF/EPUB, reject duplicates and store files privately. Let authorized librarians confirm an upload. | Use Ali Shahbazi's book tables. Check login with Alireza Derisavi and test uploads with Mahtab Ranjbar. |
+| **Ali Shahbazi · Database and books** | Set up the database. Build drafts, scope checks, file confirmation, publishing and public search. Prepare the demo data and run final acceptance. | Agree on book fields with Nastaran Emami and Mahtab Ranjbar. Connect publishing after file confirmation works. |
+| **Nastaran Emami · Backend, login and files** | Start Django. Build registration, login and logout. Validate PDF/EPUB, reject duplicates and store files privately. Use Ali’s scope guard and return the pending file version ID and job ID. | Use Ali Shahbazi's book tables. Check login with Alireza Derisavi and test uploads with Mahtab Ranjbar. |
 | **Alireza Derisavi · Public frontend** | Start Next.js. Build signup, login, search and book details. Make the shared code that calls the server. | Start with example responses. Connect login with Nastaran Emami and search with Ali Shahbazi. |
-| **Mahtab Ranjbar · Librarian frontend** | Build the book list and form, then add Upload, Confirm and Publish. Test the panel. | Start with an example draft. Use Alireza Derisavi's shared client, Ali Shahbazi's draft and publish calls, and Nastaran Emami's upload and confirm calls. |
+| **Mahtab Ranjbar · Librarian frontend** | Build the book list and form, then add Upload, Confirm and Publish. Test the panel. | Start with an example draft. Use Alireza Derisavi's shared client, Ali Shahbazi's draft and publish calls, and Nastaran Emami's upload call and Ali Shahbazi's confirm call. |
 
 ## What the screens send
 
