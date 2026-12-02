@@ -13,7 +13,7 @@ Build a Persian digital library. A librarian adds books. Visitors search and see
 | Add API routes | [backend/config/api.py](backend/config/api.py) |
 | Add database models | [backend/catalog/models.py](backend/catalog/models.py) |
 
-Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. Sign-in, book forms, uploads and search are Sprint 1 work.
+Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. The librarian catalog and draft APIs are available on the draft feature branch. Sign-in, book forms, uploads and public search are separate Sprint 1 tasks.
 
 ## Open the starter on your computer
 

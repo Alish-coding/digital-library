@@ -3,18 +3,44 @@ from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from ninja import NinjaAPI
+from ninja.errors import AuthenticationError, HttpError, ValidationError
+
+from catalog.draft_api import router as draft_router
 
 from catalog.access import ManagementAccessError
 
 api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
 
 
+api.add_router("/admin", draft_router)
+
+
+@api.exception_handler(AuthenticationError)
+def session_required(request, error):
+    return JsonResponse({"error": {"code": "AUTH_REQUIRED", "message": "Sign in first."}}, status=401)
+
+
+@api.exception_handler(HttpError)
+def http_failure(request, error):
+    if error.status_code == 403 and error.message == "CSRF check Failed":
+        return csrf_failure(request)
+    return JsonResponse({"error": {"code": "INVALID_INPUT", "message": "Invalid request."}},
+                        status=error.status_code)
+
+
+@api.exception_handler(ValidationError)
+def invalid_input(request, error):
+    fields = {str(item["loc"][-1]): item["msg"] for item in error.errors}
+    return JsonResponse({"error": {"code": "INVALID_INPUT", "message": "Check the highlighted fields.",
+                                   "fields": fields}}, status=422)
+
+
 @api.exception_handler(ManagementAccessError)
 def management_access_failure(request, error):
-    return JsonResponse(
-        {"error": {"code": error.code, "message": str(error)}},
-        status=error.status,
-    )
+    body = {"code": error.code, "message": str(error)}
+    if hasattr(error, "fields"):
+        body["fields"] = error.fields
+    return JsonResponse({"error": body}, status=error.status)
 
 
 @api.get("/health")
