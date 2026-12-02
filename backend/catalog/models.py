@@ -180,6 +180,15 @@ class Resource(models.Model):
 
     def clean(self):
         super().clean()
+        self.validate_current_file_version()
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or {"current_file_version", "current_file_version_id"}.intersection(update_fields):
+            self.validate_current_file_version()
+        return super().save(*args, **kwargs)
+
+    def validate_current_file_version(self):
         if self.current_file_version_id is None:
             return
         if not FileVersion.objects.filter(
