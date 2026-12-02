@@ -58,6 +58,10 @@ python manage.py runserver 127.0.0.1:8000
 
 Back on the home page, click **بررسی اتصال به سرور**. Next.js forwards the request to Django. The team should commit a small change on its own branch and open a pull request when it works.
 
+## Starter demo data
+
+On a local demo database, apply the migrations, then run `python manage.py seed_demo` from `backend/` with the backend virtual environment active and `DJANGO_DEBUG=1`. The command creates two demo collections, sample form choices, and one draft. It prints the IDs assigned by PostgreSQL. Repeating the command with the same sample names reuses the records.
+
 ## Before you merge
 
 GitHub Actions runs the Django checks, migrations on a temporary PostgreSQL database, backend tests, frontend tests and the Next.js build. It runs on pushes and pull requests. See the [Actions tab](https://github.com/Alish-coding/digital-library/actions).
