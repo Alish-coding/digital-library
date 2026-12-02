@@ -78,6 +78,8 @@ def store_sample(storage, key, content, created_files):
 
 
 def publish_sample(book, actor, filename, storage, created_files):
+    if not (book.language or "").strip() or not book.category_id:
+        raise CommandError(f"Demo book {book.pk} needs a language and category for publication.")
     content = (FIXTURES / filename).read_bytes()
     digest = sha256(content).hexdigest()
     if book.status == Resource.Status.PUBLISHED:

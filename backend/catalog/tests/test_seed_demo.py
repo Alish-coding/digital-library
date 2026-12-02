@@ -109,6 +109,20 @@ class SeedDemoTests(TestCase):
             self.seed()
         self.assertEqual(path.read_bytes(), b"local change")
 
+    @override_settings(DEBUG=True)
+    def test_rerun_rejects_incomplete_publication_metadata(self):
+        with patch.dict("os.environ", {"LIBRARY_DEMO_PASSWORD": "strong-test-passphrase-demo-52"}):
+            self.seed()
+        book = Resource.objects.get(status=Resource.Status.PUBLISHED, access_policy__allows_public_view=True)
+        for status in (Resource.Status.DRAFT, Resource.Status.PUBLISHED):
+            book.status = status
+            book.language = " "
+            book.save(update_fields=["language", "status"])
+            with self.subTest(status=status), self.assertRaisesMessage(CommandError, "language and category"):
+                self.seed()
+            book.refresh_from_db()
+            self.assertEqual(book.status, status)
+
     @override_settings(DEBUG=False)
     def test_seed_requires_local_demo_settings(self):
         with self.assertRaisesMessage(CommandError, "Use seed_demo with local demo settings"):
