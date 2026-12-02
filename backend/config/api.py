@@ -11,19 +11,15 @@ api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
 
 @api.exception_handler(ManagementAccessError)
 def management_access_failure(request, error):
-    response = JsonResponse(
+    return JsonResponse(
         {"error": {"code": error.code, "message": str(error)}},
         status=error.status,
     )
-    response["Cache-Control"] = "private, no-store"
-    return response
 
 
 @api.get("/health")
 def health(request):
-    response = JsonResponse({"data": {"status": "ok"}})
-    response["Cache-Control"] = "no-store"
-    return response
+    return JsonResponse({"data": {"status": "ok"}})
 
 
 @never_cache

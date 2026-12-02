@@ -10,7 +10,7 @@ class StarterApiTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"data": {"status": "ok"}})
-        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
 
     def test_csrf_bootstrap_returns_token_and_http_only_cookie(self):
         response = self.client.get("/api/v1/auth/csrf")
@@ -18,10 +18,11 @@ class StarterApiTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["data"]["csrf_token"])
         self.assertTrue(response.cookies["csrftoken"]["httponly"])
-        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
 
     def test_csrf_bootstrap_rejects_post(self):
         response = self.client.post("/api/v1/auth/csrf")
 
         self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
         self.assertEqual(response.json()["error"]["code"], "CSRF_FAILED")
