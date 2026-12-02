@@ -54,6 +54,11 @@ class FileModelTests(TestCase):
                 with self.assertRaises(ValidationError) as error:
                     self.book.full_clean()
                 self.assertIn("current_file_version", error.exception.message_dict)
+                for fields in (None, ["current_file_version"], ["current_file_version_id"]):
+                    with self.assertRaises(ValidationError):
+                        self.book.save(update_fields=fields)
+                self.book.refresh_from_db()
+                self.assertIsNone(self.book.current_file_version_id)
 
     def test_new_pending_file_keeps_current_file_and_history(self):
         current = FileVersion.objects.create(
