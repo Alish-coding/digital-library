@@ -3,8 +3,9 @@ from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from ninja import NinjaAPI
-from ninja.errors import AuthenticationError, HttpError, ValidationError
+from ninja.errors import AuthenticationError, HttpError, Throttled, ValidationError
 
+from catalog.public_api import router as public_router
 from catalog.draft_api import router as draft_router
 
 from catalog.access import ManagementAccessError
@@ -13,11 +14,20 @@ api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
 
 
 api.add_router("/admin", draft_router)
+api.add_router("", public_router)
 
 
 @api.exception_handler(AuthenticationError)
 def session_required(request, error):
     return JsonResponse({"error": {"code": "AUTH_REQUIRED", "message": "Sign in first."}}, status=401)
+
+
+@api.exception_handler(Throttled)
+def rate_limited(request, error):
+    response = JsonResponse({"error": {"code": "RATE_LIMITED", "message": "Try again later."}}, status=429)
+    if error.wait:
+        response["Retry-After"] = str(error.wait)
+    return response
 
 
 @api.exception_handler(HttpError)
