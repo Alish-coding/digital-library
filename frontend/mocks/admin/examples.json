@@ -1,0 +1,784 @@
+{
+  "login_librarian": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "json": {
+        "username": "demo_librarian",
+        "password": "<local-demo-password>"
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": 4,
+          "username": "demo_librarian",
+          "email": "librarian@example.test",
+          "first_name": "",
+          "last_name": "",
+          "is_active": true,
+          "roles": [
+            "librarian"
+          ],
+          "system_permissions": [
+            "resources.add_resource",
+            "resources.change_resource",
+            "resources.view_resource",
+            "resources.upload_file",
+            "resources.publish_resource"
+          ]
+        }
+      }
+    },
+    "note": "Sign-in sets the session cookie. Get a fresh CSRF token next."
+  },
+  "catalog": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/catalog"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "authors": [
+            {
+              "id": 5,
+              "name": "Sample author"
+            }
+          ],
+          "publishers": [],
+          "categories": [
+            {
+              "id": 3,
+              "name": "History"
+            }
+          ],
+          "tags": [],
+          "collections": [
+            {
+              "id": 2,
+              "name": "Public collection"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "management_list": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/resources?page=1&page_size=20"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "governing_collection_id": 2,
+            "title": "History of Iran",
+            "category_id": 3,
+            "language": "fa",
+            "author_ids": [
+              5
+            ],
+            "id": 31,
+            "publisher_id": null,
+            "publication_year": null,
+            "calendar": null,
+            "tag_ids": [],
+            "isbn": null,
+            "description": "",
+            "keywords": [],
+            "access_policy_id": 1,
+            "status": "draft",
+            "version": 1,
+            "pending_file_version_id": null,
+            "current_file_version_id": null,
+            "file_type": null,
+            "file_name": null,
+            "size_bytes": null,
+            "processing_status": null,
+            "warnings": []
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "page_size": 20,
+          "total_count": 1,
+          "total_pages": 1
+        }
+      }
+    }
+  },
+  "create_minimal_draft": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources",
+      "json": {
+        "governing_collection_id": 2
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": null,
+          "category_id": null,
+          "language": null,
+          "author_ids": [],
+          "id": 33,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 1,
+          "pending_file_version_id": null,
+          "current_file_version_id": null,
+          "file_type": null,
+          "file_name": null,
+          "size_bytes": null,
+          "processing_status": null,
+          "warnings": []
+        }
+      }
+    }
+  },
+  "create_full_draft": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources",
+      "json": {
+        "governing_collection_id": 2,
+        "title": "History of Iran",
+        "category_id": 3,
+        "language": "fa",
+        "author_ids": [
+          5
+        ]
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 1,
+          "pending_file_version_id": null,
+          "current_file_version_id": null,
+          "file_type": null,
+          "file_name": null,
+          "size_bytes": null,
+          "processing_status": null,
+          "warnings": []
+        }
+      }
+    }
+  },
+  "edit_draft": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/resources/31",
+      "json": {
+        "description": "Updated description",
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "Updated description",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 2,
+          "pending_file_version_id": null,
+          "current_file_version_id": null,
+          "file_type": null,
+          "file_name": null,
+          "size_bytes": null,
+          "processing_status": null,
+          "warnings": []
+        }
+      }
+    },
+    "note": "Run separately from the upload example. After the edit, use the new version when confirming the file."
+  },
+  "stale_edit": {
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/admin/resources/31",
+      "json": {
+        "title": "New title",
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "STALE_VERSION",
+          "message": "This book has changed. Refresh it and try again."
+        }
+      }
+    },
+    "note": "Assume the current version is higher than 1."
+  },
+  "publish_too_early": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/publish",
+      "json": {
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>",
+        "Idempotency-Key": "d9dcf20b-1e31-4db4-b0cb-177587fa0841"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "The book is not ready to publish.",
+          "fields": {
+            "current_file_version_id": "Confirm a valid file first."
+          }
+        }
+      }
+    }
+  },
+  "publish": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/publish",
+      "json": {
+        "expected_version": 2
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>",
+        "Idempotency-Key": "09ee26b2-bd1f-4379-8c11-43139d3edcb9"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "published",
+          "version": 3,
+          "pending_file_version_id": null,
+          "current_file_version_id": 9,
+          "file_type": "pdf",
+          "file_name": "valid.pdf",
+          "size_bytes": 1634,
+          "processing_status": "pending",
+          "warnings": []
+        }
+      }
+    }
+  },
+  "repeat_publish": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/publish",
+      "json": {
+        "expected_version": 2
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>",
+        "Idempotency-Key": "09ee26b2-bd1f-4379-8c11-43139d3edcb9"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "published",
+          "version": 3,
+          "pending_file_version_id": null,
+          "current_file_version_id": 9,
+          "file_type": "pdf",
+          "file_name": "valid.pdf",
+          "size_bytes": 1634,
+          "processing_status": "pending",
+          "warnings": []
+        }
+      }
+    },
+    "note": "Repeat the same request with the same UUID. It makes no second change or audit entry."
+  },
+  "upload_limits": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/upload-limits"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "max_file_bytes": 52428800,
+          "file_types": [
+            "pdf",
+            "epub"
+          ]
+        }
+      }
+    }
+  },
+  "upload_pdf": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "valid.pdf"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "file_version_id": 9,
+          "processing_job_id": 12,
+          "processing_status": "pending",
+          "state": "pending"
+        }
+      }
+    }
+  },
+  "refresh_pending": {
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/admin/resources/31"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 1,
+          "pending_file_version_id": 9,
+          "current_file_version_id": null,
+          "file_type": "pdf",
+          "file_name": "valid.pdf",
+          "size_bytes": 1634,
+          "processing_status": "pending",
+          "warnings": []
+        }
+      }
+    }
+  },
+  "confirm_file": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files/9/confirm",
+      "json": {
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 2,
+          "pending_file_version_id": null,
+          "current_file_version_id": 9,
+          "file_type": "pdf",
+          "file_name": "valid.pdf",
+          "size_bytes": 1634,
+          "processing_status": "pending",
+          "warnings": []
+        }
+      }
+    }
+  },
+  "confirm_old_version": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files/9/confirm",
+      "json": {
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "STALE_VERSION",
+          "message": "This book has changed. Refresh it and try again."
+        }
+      }
+    },
+    "note": "Run separately. The book has already changed and its current version is no longer 1."
+  },
+  "confirm_wrong_book": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files/10/confirm",
+      "json": {
+        "expected_version": 1
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "The requested item was not found."
+        }
+      }
+    },
+    "note": "File 10 belongs to another book."
+  },
+  "bad_file": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "invalid.pdf"
+      }
+    },
+    "response": {
+      "status": 415,
+      "body": {
+        "error": {
+          "code": "UNSUPPORTED_FILE",
+          "message": "The file type or content is invalid."
+        }
+      }
+    }
+  },
+  "duplicate_file": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/33/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "valid.pdf"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "DUPLICATE_FILE",
+          "message": "This file has already been uploaded."
+        }
+      }
+    },
+    "note": "Run separately. This file was uploaded before, and book 33 is another draft. Use that draft's real ID in a live test."
+  },
+  "too_big": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "<file-over-configured-limit>"
+      }
+    },
+    "response": {
+      "status": 413,
+      "body": {
+        "error": {
+          "code": "FILE_TOO_LARGE",
+          "message": "The file is larger than the upload limit."
+        }
+      }
+    },
+    "note": "For this test, set the upload limit below the size of valid.pdf."
+  },
+  "reader_denied": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/31/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "valid.pdf"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "You do not have permission to do this."
+        }
+      }
+    },
+    "note": "For this test, sign in as a regular user."
+  },
+  "outside_scope": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/32/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "valid.pdf"
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "The requested item was not found."
+        }
+      }
+    },
+    "note": "Book 32 is in another collection."
+  },
+  "upload_epub": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources/33/files",
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      },
+      "multipart": {
+        "file": "valid.epub"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "file_version_id": 10,
+          "processing_job_id": 13,
+          "processing_status": "pending",
+          "state": "pending"
+        }
+      }
+    },
+    "note": "Use a separate empty draft for the EPUB. Replace sample IDs with the IDs from the real API."
+  },
+  "login_second_librarian": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "json": {
+        "username": "demo_librarian_b",
+        "password": "<local-demo-password>"
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": 7,
+          "username": "demo_librarian_b",
+          "email": "librarian-b@example.test",
+          "first_name": "",
+          "last_name": "",
+          "is_active": true,
+          "roles": [
+            "librarian"
+          ],
+          "system_permissions": [
+            "resources.add_resource",
+            "resources.change_resource",
+            "resources.view_resource",
+            "resources.upload_file",
+            "resources.publish_resource"
+          ]
+        }
+      }
+    },
+    "note": "Example login for the second collection. Ali creates this demo account. Fetch a fresh CSRF token after login."
+  },
+  "draft_with_title_warning": {
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/admin/resources",
+      "json": {
+        "governing_collection_id": 2,
+        "title": "History of Iran",
+        "category_id": 3,
+        "language": "fa",
+        "author_ids": [
+          5
+        ]
+      },
+      "headers": {
+        "X-CSRFToken": "<token-from-csrf-bootstrap>"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "governing_collection_id": 2,
+          "title": "History of Iran",
+          "category_id": 3,
+          "language": "fa",
+          "author_ids": [
+            5
+          ],
+          "id": 31,
+          "publisher_id": null,
+          "publication_year": null,
+          "calendar": null,
+          "tag_ids": [],
+          "isbn": null,
+          "description": "",
+          "keywords": [],
+          "access_policy_id": 1,
+          "status": "draft",
+          "version": 1,
+          "pending_file_version_id": null,
+          "current_file_version_id": null,
+          "file_type": null,
+          "file_name": null,
+          "size_bytes": null,
+          "processing_status": null,
+          "warnings": [
+            "A similar title exists."
+          ]
+        }
+      }
+    }
+  }
+}
