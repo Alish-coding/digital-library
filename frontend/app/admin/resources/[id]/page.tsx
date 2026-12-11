@@ -18,8 +18,8 @@ import type {
   DraftOptions,
 } from "../../../../types/admin";
 
-import type { DraftInput } from "../../../../types/draft";
-import { getApiErrorCode } from "../../../../lib/api-client";
+import { getDraftChanges, readDraftForm } from "../../../../lib/draft-form";
+import { getApiErrorCode, getPanelErrorMessage } from "../../../../lib/api-client";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white p-3 outline-none focus:border-blue-500 disabled:bg-gray-50";
@@ -27,10 +27,7 @@ const inputClass =
 const labelClass =
   "mb-2 block text-sm font-medium";
 
-function ResourceDetails() {
-  const params = useParams<{ id: string }>();
-  const id = Number(params.id);
-
+function ResourceDetails({ id }: { id: number }) {
   const [resource, setResource] =
     useState<AdminResource | null>(null);
 
@@ -43,6 +40,7 @@ function ResourceDetails() {
   const [isPublishBusy, setIsPublishBusy] = useState(false);
 
   const [error, setError] = useState("");
+  const [catalogError, setCatalogError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [success, setSuccess] = useState("");
   const [hasConflict, setHasConflict] = useState(false);
@@ -54,7 +52,12 @@ function ResourceDetails() {
 
     Promise.all([
       getManagedResource(id),
-      getDraftOptions(),
+      getDraftOptions().catch((error: unknown) => {
+        if (isActive) {
+          setCatalogError(getPanelErrorMessage(error, "دریافت گزینه‌های ویرایش ناموفق بود."));
+        }
+        return null;
+      }),
     ])
       .then(([book, catalog]) => {
         if (isActive) {
@@ -62,9 +65,9 @@ function ResourceDetails() {
           setOptions(catalog);
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (isActive) {
-          setError("دریافت اطلاعات کتاب ناموفق بود.");
+          setError(getPanelErrorMessage(error, "دریافت اطلاعات کتاب ناموفق بود."));
         }
       })
       .finally(() => {
@@ -93,6 +96,7 @@ function ResourceDetails() {
     }
 
     setError("");
+    setCatalogError("");
     setSaveError("");
     setSuccess("");
     setHasConflict(false);
@@ -108,6 +112,7 @@ function ResourceDetails() {
 
     if (
       !resource ||
+      !options ||
       resource.status !== "draft" ||
       isSaving ||
       isFileBusy ||
@@ -120,81 +125,23 @@ function ResourceDetails() {
     setSaveError("");
     setSuccess("");
 
-    const formData = new FormData(event.currentTarget);
-
-    function getValue(name: string) {
-      return String(formData.get(name) ?? "").trim();
-    }
-
-    function getNumber(name: string) {
-      const value = getValue(name);
-      return value ? Number(value) : null;
-    }
-
-    const collectionId = getNumber("governing_collection_id");
-    const year = getNumber("publication_year");
-    const calendar = getValue("calendar");
-
-    if (
-      collectionId === null ||
-      !options?.collections.some(
-        (item) => item.id === collectionId
-      )
-    ) {
-      setSaveError("لطفاً مجموعه کتاب را انتخاب کنید.");
+    const parsed = readDraftForm(new FormData(event.currentTarget), options);
+    if (!parsed.input) {
+      setSaveError(parsed.error);
       return;
     }
 
-    if (
-      (year !== null && !calendar) ||
-      (year === null && calendar)
-    ) {
-      setSaveError(
-        "سال انتشار و نوع تقویم باید با هم وارد شوند."
-      );
+    const changes = getDraftChanges(parsed.input, resource);
+    if (Object.keys(changes).length === 0) {
+      setSuccess("تغییری برای ذخیره وجود ندارد.");
       return;
     }
-
-    if (
-      year !== null &&
-      (!Number.isSafeInteger(year) || year < 1)
-    ) {
-      setSaveError("سال انتشار معتبر نیست.");
-      return;
-    }
-
-    const input: DraftInput = {
-      governing_collection_id: collectionId,
-
-      title: getValue("title") || null,
-      language: getValue("language") || null,
-
-      author_ids: formData.getAll("author_ids").map(Number),
-      publisher_id: getNumber("publisher_id"),
-      category_id: getNumber("category_id"),
-      tag_ids: formData.getAll("tag_ids").map(Number),
-
-      publication_year: year,
-
-      calendar:
-        calendar === "jalali" || calendar === "gregorian"
-          ? calendar
-          : null,
-
-      isbn: getValue("isbn") || null,
-      description: getValue("description"),
-
-      keywords: getValue("keywords")
-        .split(/[,،]/)
-        .map((item) => item.trim())
-        .filter(Boolean),
-    };
 
     setIsSaving(true);
 
     try {
       const updated = await updateResource(id, {
-        ...input,
+        ...changes,
         expected_version: resource.version,
       });
 
@@ -208,7 +155,7 @@ function ResourceDetails() {
           "نسخه کتاب تغییر کرده است. قبل از ذخیره مجدد، آخرین نسخه را دریافت کنید."
         );
       } else {
-        setSaveError("ذخیره تغییرات ناموفق بود.");
+        setSaveError(getPanelErrorMessage(error, "ذخیره تغییرات ناموفق بود."));
       }
     } finally {
       setIsSaving(false);
@@ -223,7 +170,7 @@ function ResourceDetails() {
     );
   }
 
-  if (error || !resource || !options) {
+  if (error || !resource) {
     return (
       <div className="rounded-xl border bg-white p-6">
         <p role="alert" className="text-red-600">
@@ -315,7 +262,16 @@ function ResourceDetails() {
         </p>
       )}
 
-      <form
+      {catalogError && (
+        <div className="mb-4 rounded-lg bg-red-50 p-4">
+          <p role="alert" className="text-red-600">{catalogError}</p>
+          <button type="button" onClick={handleReload} className="mt-2 text-blue-600">
+            دریافت دوباره گزینه‌های ویرایش
+          </button>
+        </div>
+      )}
+
+      {options && <form
         key={`${resource.id}-${attempt}-${resource.status}`}
         onSubmit={handleSubmit}
         className="rounded-xl border border-gray-200 bg-white p-6"
@@ -630,7 +586,7 @@ function ResourceDetails() {
             بازگشت
           </Link>
         </div>
-      </form>
+      </form>}
 
       <ResourceFilePanel
         key={`file-${resource.id}`}
@@ -653,10 +609,19 @@ function ResourceDetails() {
   );
 }
 
+function ResourceRoute() {
+  const { id } = useParams<{ id: string }>();
+  const resourceId = Number(id);
+  if (!/^\d+$/.test(id) || !Number.isSafeInteger(resourceId) || resourceId < 1) {
+    return <p role="alert">کتاب موردنظر پیدا نشد.</p>;
+  }
+  return <ResourceDetails key={resourceId} id={resourceId} />;
+}
+
 export default function ResourceDetailsPage() {
   return (
     <Suspense fallback={<p>در حال بارگذاری...</p>}>
-      <ResourceDetails />
+      <ResourceRoute />
     </Suspense>
   );
 }

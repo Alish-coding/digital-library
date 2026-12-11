@@ -15,7 +15,8 @@ import type {
   DraftOptions,
 } from "../../../../types/admin";
 
-import type { DraftInput } from "../../../../types/draft";
+import { getPanelErrorMessage } from "../../../../lib/api-client";
+import { readDraftForm } from "../../../../lib/draft-form";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white p-3 outline-none focus:border-blue-500 disabled:bg-gray-50";
@@ -47,9 +48,9 @@ export default function NewResourcePage() {
           setOptions(response);
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (isActive) {
-          setError("دریافت اطلاعات فرم ناموفق بود.");
+          setError(getPanelErrorMessage(error, "دریافت اطلاعات فرم ناموفق بود."));
         }
       })
       .finally(() => {
@@ -80,102 +81,22 @@ export default function NewResourcePage() {
 
     setSaveError(null);
 
-    const formData = new FormData(event.currentTarget);
-
-    function getValue(name: string) {
-      return String(formData.get(name) ?? "").trim();
-    }
-
-    function getNumber(name: string) {
-      const value = getValue(name);
-      return value ? Number(value) : null;
-    }
-
-    const collectionId = getNumber("governing_collection_id");
-    const year = getNumber("publication_year");
-    const calendar = getValue("calendar");
-
-    if (
-      collectionId === null ||
-      !options.collections.some(
-        (item) => item.id === collectionId
-      )
-    ) {
-      setSaveError("لطفاً مجموعه کتاب را انتخاب کنید.");
+    const parsed = readDraftForm(new FormData(event.currentTarget), options);
+    if (!parsed.input) {
+      setSaveError(parsed.error);
       return;
     }
-
-    if (
-      (year !== null && !calendar) ||
-      (year === null && calendar)
-    ) {
-      setSaveError(
-        "سال انتشار و نوع تقویم باید با هم وارد شوند."
-      );
-      return;
-    }
-
-    if (
-      year !== null &&
-      (!Number.isSafeInteger(year) || year < 1)
-    ) {
-      setSaveError("سال انتشار معتبر نیست.");
-      return;
-    }
-
-    if (
-      calendar &&
-      calendar !== "jalali" &&
-      calendar !== "gregorian"
-    ) {
-      setSaveError("نوع تقویم معتبر نیست.");
-      return;
-    }
-
-    const input: DraftInput = {
-      governing_collection_id: collectionId,
-
-      title: getValue("title") || null,
-      language: getValue("language") || null,
-
-      author_ids: formData
-        .getAll("author_ids")
-        .map(Number),
-
-      publisher_id: getNumber("publisher_id"),
-      category_id: getNumber("category_id"),
-
-      tag_ids: formData
-        .getAll("tag_ids")
-        .map(Number),
-
-      publication_year: year,
-
-      calendar:
-        calendar === "jalali" ||
-        calendar === "gregorian"
-          ? calendar
-          : null,
-
-      isbn: getValue("isbn") || null,
-
-      keywords: getValue("keywords")
-        .split(/[,،]/)
-        .map((item) => item.trim())
-        .filter(Boolean),
-
-      description: getValue("description"),
-    };
 
     setIsSaving(true);
 
     try {
-      const resource = await createResource(input);
+      const resource = await createResource(parsed.input);
       setSavedResource(resource);
-    } catch {
-      setSaveError(
-        "ذخیره کتاب ناموفق بود. لطفاً دوباره تلاش کنید."
-      );
+    } catch (error) {
+      setSaveError(getPanelErrorMessage(
+        error,
+        "ذخیره کتاب ناموفق بود. لطفاً دوباره تلاش کنید.",
+      ));
     } finally {
       setIsSaving(false);
     }
@@ -241,10 +162,10 @@ export default function NewResourcePage() {
           ))}
 
           <Link
-            href="/admin/resources"
+            href={`/admin/resources/${savedResource.id}`}
             className="mt-4 inline-block text-blue-600 hover:underline"
           >
-            مشاهده فهرست کتاب‌ها
+            ادامه به جزئیات و بارگذاری فایل
           </Link>
         </div>
       )}
@@ -322,17 +243,18 @@ export default function NewResourcePage() {
                 زبان
               </label>
 
-              <select
+              <input
                 id="language"
                 name="language"
-                defaultValue=""
+                list="language-options"
+                maxLength={12}
                 className={inputClass}
-              >
-                <option value="">انتخاب زبان</option>
+              />
+              <datalist id="language-options">
                 <option value="fa">فارسی</option>
                 <option value="en">انگلیسی</option>
                 <option value="ar">عربی</option>
-              </select>
+              </datalist>
             </div>
           </div>
 

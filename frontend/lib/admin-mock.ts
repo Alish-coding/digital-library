@@ -116,8 +116,8 @@ function getWarnings(
   return warnings;
 }
 
-async function validateDraft(input: DraftInput) {
-  const options = await getDraftOptions();
+function validateDraft(input: DraftInput) {
+  const options: DraftOptions = examples.catalog.response.body.data;
 
   if (
     !options.collections.some(
@@ -202,7 +202,7 @@ async function validateDraft(input: DraftInput) {
 export async function createResource(
   input: DraftInput
 ): Promise<AdminResource> {
-  await validateDraft(input);
+  validateDraft(input);
 
   const resources = readResources();
 
@@ -283,7 +283,7 @@ export async function updateResource(
     version: expected_version + 1,
   };
 
-  await validateDraft(updatedResource);
+  validateDraft(updatedResource);
 
   updatedResource.warnings = getWarnings(
     updatedResource,

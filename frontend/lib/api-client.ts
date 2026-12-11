@@ -27,6 +27,28 @@ export function getApiErrorCode(error: unknown) {
   return error instanceof Error ? error.message : "";
 }
 
+export function getPanelErrorMessage(error: unknown, fallback: string) {
+  switch (getApiErrorCode(error)) {
+    case "AUTH_REQUIRED":
+      return "برای ادامه، وارد حساب کتابدار شوید.";
+    case "FORBIDDEN":
+      return "حساب شما مجوز انجام این عملیات را ندارد.";
+    case "CSRF_FAILED":
+      return "اعتبار درخواست پایان یافته است. دوباره تلاش کنید.";
+    case "RATE_LIMITED":
+      return "تعداد درخواست‌ها زیاد است. کمی صبر کنید و دوباره تلاش کنید.";
+    case "NOT_FOUND":
+      return "کتاب موردنظر پیدا نشد.";
+    case "INVALID_INPUT":
+      if (error instanceof ApiError && error.fields) {
+        return Object.values(error.fields).join(" ") || fallback;
+      }
+      return fallback;
+    default:
+      return fallback;
+  }
+}
+
 let csrfToken: string | undefined;
 let csrfRequest: Promise<string> | undefined;
 

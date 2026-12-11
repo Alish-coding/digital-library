@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import ResourceTable from "../../../components/admin/ResourceTable";
 import { listManagedResources } from "../../../lib/admin-api";
+import { getPanelErrorMessage } from "../../../lib/api-client";
 import type { AdminResource, Pagination } from "../../../types/admin";
 
 export default function ResourcesPage() {
@@ -27,9 +28,9 @@ export default function ResourcesPage() {
           setPagination(response.pagination);
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (isActive) {
-          setError("دریافت اطلاعات منابع ناموفق بود.");
+          setError(getPanelErrorMessage(error, "دریافت اطلاعات منابع ناموفق بود."));
         }
       })
       .finally(() => {
