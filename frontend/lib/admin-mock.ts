@@ -301,6 +301,27 @@ export async function updateResource(
 
 const FILE_HASH_KEY = "library_mock_file_hashes";
 
+function hasExpectedFileHeader(bytes: ArrayBuffer, type: FileType) {
+  const decoder = new TextDecoder();
+  if (type === "pdf") {
+    return decoder.decode(bytes.slice(0, 5)) === "%PDF-";
+  }
+
+  // An EPUB starts with an uncompressed ZIP entry named mimetype.
+  const header = new DataView(bytes);
+  const mimeType = "application/epub+zip";
+  return (
+    bytes.byteLength >= 38 + mimeType.length &&
+    header.getUint32(0, true) === 0x04034b50 &&
+    header.getUint16(8, true) === 0 &&
+    header.getUint32(18, true) === mimeType.length &&
+    header.getUint16(26, true) === 8 &&
+    header.getUint16(28, true) === 0 &&
+    decoder.decode(bytes.slice(30, 38)) === "mimetype" &&
+    decoder.decode(bytes.slice(38, 38 + mimeType.length)) === mimeType
+  );
+}
+
 export async function getUploadLimits() {
   const { max_file_bytes, file_types } = examples.upload_limits.response.body.data;
   return {
@@ -319,10 +340,7 @@ export async function uploadResourceFile(
     throw new Error("FILE_TOO_LARGE");
   }
 
-  const extension = file.name
-    .split(".")
-    .pop()
-    ?.toLowerCase();
+  const extension = file.name.match(/\.([^.]+)$/)?.[1].toLowerCase();
 
   if (extension !== "pdf" && extension !== "epub") {
     throw new Error("UNSUPPORTED_FILE");
@@ -333,21 +351,7 @@ export async function uploadResourceFile(
   }
 
   const bytes = await file.arrayBuffer();
-  const header = new Uint8Array(bytes.slice(0, 5));
-
-  const isPdf =
-    new TextDecoder().decode(header) === "%PDF-";
-
-  const isZip =
-    header[0] === 80 &&
-    header[1] === 75 &&
-    header[2] === 3 &&
-    header[3] === 4;
-
-  if (
-    (extension === "pdf" && !isPdf) ||
-    (extension === "epub" && !isZip)
-  ) {
+  if (!hasExpectedFileHeader(bytes, extension)) {
     throw new Error("UNSUPPORTED_FILE");
   }
 

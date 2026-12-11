@@ -593,6 +593,7 @@ function ResourceDetails({ id }: { id: number }) {
         resource={resource}
         onChange={setResource}
         onBusyChange={setIsFileBusy}
+        onConflict={() => setHasConflict(true)}
         disabled={isSaving || hasConflict || isPublishBusy}
       />
 
