@@ -7,6 +7,11 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", BASE_DIR / "private_media"))
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", "52428800"))
+if MAX_UPLOAD_BYTES < 1:
+    raise ImproperlyConfigured("MAX_UPLOAD_BYTES must be a positive integer.")
+
 DEBUG = os.getenv("DJANGO_DEBUG") == "1"
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
@@ -70,6 +75,7 @@ CSRF_USE_SESSIONS = False
 API_RATE_LIMITS = {
     "auth_login": {"limit": 10, "window_seconds": 60},
     "auth_register": {"limit": 5, "window_seconds": 60},
+    "upload": {"limit": 10, "window_seconds": 60},
 }
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SECURE = not DEBUG
