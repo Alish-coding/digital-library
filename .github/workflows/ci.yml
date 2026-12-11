@@ -6,6 +6,14 @@ permissions:
   contents: read
 
 jobs:
+  review-policy:
+    name: Review policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node --test .github/review/*.test.cjs
   backend:
     name: Django and PostgreSQL
     runs-on: ubuntu-latest

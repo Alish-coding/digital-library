@@ -107,3 +107,9 @@ For the server, keep three jobs clear: `upload_resource_file(user, book_id, file
 Try publishing an incomplete book and uploading a bad or duplicate file. Each should fail clearly. Then publish a valid book, log out and find it by title. A guest should never see a draft or a private file link. Keep the file private even after its description is published. Use real data for this demo and record what passed and what still needs work.
 
 This is a starting plan. The instructor's PDF contains the full requirements. The sign-in flow and full Sprint 1 demo still need implementation and testing.
+
+## Final PR review
+
+Ali runs the final merge from a trusted checkout of the default branch. For example, to merge PR 12 run `node .github/review/merge.cjs 12 --merge`. Use `--check` to preview the decision. Both modes read the current reviews from GitHub. The merge command checks them again even if the earlier status was green, then asks GitHub to merge only the reviewed commit.
+
+Use this command for the final review. The GitHub Merge button does not run this local check. GitHub reads reviews and accepts the merge in separate API requests, so a review withdrawn between those requests can still race with a merge.
