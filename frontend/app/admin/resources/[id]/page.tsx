@@ -4,7 +4,7 @@ import Link from "next/link";
 import ResourceFilePanel from "../../../../components/admin/ResourceFilePanel";
 import ResourcePublishPanel from "../../../../components/admin/ResourcePublishPanel";
 import { useParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -28,6 +28,7 @@ const labelClass =
   "mb-2 block text-sm font-medium";
 
 function ResourceDetails({ id }: { id: number }) {
+  const fieldId = useId();
   const [resource, setResource] =
     useState<AdminResource | null>(null);
 
@@ -285,12 +286,12 @@ function ResourceDetails({ id }: { id: number }) {
           </h2>
 
           <div>
-            <label htmlFor="title" className={labelClass}>
+            <label htmlFor={`${fieldId}-title`} className={labelClass}>
               عنوان کتاب
             </label>
 
             <input
-              id="title"
+              id={`${fieldId}-title`}
               name="title"
               defaultValue={resource.title ?? ""}
               maxLength={500}
@@ -300,12 +301,12 @@ function ResourceDetails({ id }: { id: number }) {
 
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <label htmlFor="collection" className={labelClass}>
+              <label htmlFor={`${fieldId}-collection`} className={labelClass}>
                 مجموعه کتاب *
               </label>
 
               <select
-                id="collection"
+                id={`${fieldId}-collection`}
                 name="governing_collection_id"
                 defaultValue={resource.governing_collection_id}
                 required
@@ -322,20 +323,20 @@ function ResourceDetails({ id }: { id: number }) {
             </div>
 
             <div>
-              <label htmlFor="language" className={labelClass}>
+              <label htmlFor={`${fieldId}-language`} className={labelClass}>
                 زبان
               </label>
 
               <input
-                id="language"
+                id={`${fieldId}-language`}
                 name="language"
-                list="language-options"
+                list={`${fieldId}-language-options`}
                 defaultValue={resource.language ?? ""}
                 maxLength={12}
                 className={inputClass}
               />
 
-              <datalist id="language-options">
+              <datalist id={`${fieldId}-language-options`}>
                 <option value="fa">فارسی</option>
                 <option value="en">انگلیسی</option>
                 <option value="ar">عربی</option>
@@ -377,12 +378,12 @@ function ResourceDetails({ id }: { id: number }) {
 
           <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <label htmlFor="category" className={labelClass}>
+              <label htmlFor={`${fieldId}-category`} className={labelClass}>
                 دسته‌بندی
               </label>
 
               <select
-                id="category"
+                id={`${fieldId}-category`}
                 name="category_id"
                 defaultValue={resource.category_id ?? ""}
                 className={inputClass}
@@ -398,12 +399,12 @@ function ResourceDetails({ id }: { id: number }) {
             </div>
 
             <div>
-              <label htmlFor="publisher" className={labelClass}>
+              <label htmlFor={`${fieldId}-publisher`} className={labelClass}>
                 ناشر
               </label>
 
               <select
-                id="publisher"
+                id={`${fieldId}-publisher`}
                 name="publisher_id"
                 defaultValue={resource.publisher_id ?? ""}
                 className={inputClass}
@@ -465,14 +466,14 @@ function ResourceDetails({ id }: { id: number }) {
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <label
-                  htmlFor="publication-year"
+                  htmlFor={`${fieldId}-publication-year`}
                   className={labelClass}
                 >
                   سال انتشار
                 </label>
 
                 <input
-                  id="publication-year"
+                  id={`${fieldId}-publication-year`}
                   name="publication_year"
                   type="number"
                   min={1}
@@ -483,12 +484,12 @@ function ResourceDetails({ id }: { id: number }) {
               </div>
 
               <div>
-                <label htmlFor="calendar" className={labelClass}>
+                <label htmlFor={`${fieldId}-calendar`} className={labelClass}>
                   نوع تقویم
                 </label>
 
                 <select
-                  id="calendar"
+                  id={`${fieldId}-calendar`}
                   name="calendar"
                   defaultValue={resource.calendar ?? ""}
                   className={inputClass}
@@ -502,12 +503,12 @@ function ResourceDetails({ id }: { id: number }) {
           </div>
 
           <div>
-            <label htmlFor="isbn" className={labelClass}>
+            <label htmlFor={`${fieldId}-isbn`} className={labelClass}>
               شابک
             </label>
 
             <input
-              id="isbn"
+              id={`${fieldId}-isbn`}
               name="isbn"
               dir="ltr"
               maxLength={32}
@@ -517,12 +518,12 @@ function ResourceDetails({ id }: { id: number }) {
           </div>
 
           <div>
-            <label htmlFor="keywords" className={labelClass}>
+            <label htmlFor={`${fieldId}-keywords`} className={labelClass}>
               کلمات کلیدی
             </label>
 
             <input
-              id="keywords"
+              id={`${fieldId}-keywords`}
               name="keywords"
               defaultValue={resource.keywords.join("، ")}
               className={inputClass}
@@ -531,14 +532,14 @@ function ResourceDetails({ id }: { id: number }) {
 
           <div>
             <label
-              htmlFor="description"
+              htmlFor={`${fieldId}-description`}
               className={labelClass}
             >
               توضیحات کتاب
             </label>
 
             <textarea
-              id="description"
+              id={`${fieldId}-description`}
               name="description"
               rows={5}
               defaultValue={resource.description ?? ""}

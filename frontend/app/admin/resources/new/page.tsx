@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -25,6 +25,7 @@ const labelClass =
   "mb-2 block text-sm font-medium";
 
 export default function NewResourcePage() {
+  const fieldId = useId();
   const [options, setOptions] =
     useState<DraftOptions | null>(null);
 
@@ -188,12 +189,12 @@ export default function NewResourcePage() {
           </h2>
 
           <div>
-            <label htmlFor="title" className={labelClass}>
+            <label htmlFor={`${fieldId}-title`} className={labelClass}>
               عنوان کتاب
             </label>
 
             <input
-              id="title"
+              id={`${fieldId}-title`}
               name="title"
               type="text"
               maxLength={500}
@@ -205,14 +206,14 @@ export default function NewResourcePage() {
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <label
-                htmlFor="collection"
+                htmlFor={`${fieldId}-collection`}
                 className={labelClass}
               >
                 مجموعه کتاب *
               </label>
 
               <select
-                id="collection"
+                id={`${fieldId}-collection`}
                 name="governing_collection_id"
                 defaultValue=""
                 required
@@ -237,20 +238,20 @@ export default function NewResourcePage() {
 
             <div>
               <label
-                htmlFor="language"
+                htmlFor={`${fieldId}-language`}
                 className={labelClass}
               >
                 زبان
               </label>
 
               <input
-                id="language"
+                id={`${fieldId}-language`}
                 name="language"
-                list="language-options"
+                list={`${fieldId}-language-options`}
                 maxLength={12}
                 className={inputClass}
               />
-              <datalist id="language-options">
+              <datalist id={`${fieldId}-language-options`}>
                 <option value="fa">فارسی</option>
                 <option value="en">انگلیسی</option>
                 <option value="ar">عربی</option>
@@ -290,14 +291,14 @@ export default function NewResourcePage() {
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <label
-                htmlFor="category"
+                htmlFor={`${fieldId}-category`}
                 className={labelClass}
               >
                 دسته‌بندی
               </label>
 
               <select
-                id="category"
+                id={`${fieldId}-category`}
                 name="category_id"
                 defaultValue=""
                 disabled={!options?.categories.length}
@@ -315,14 +316,14 @@ export default function NewResourcePage() {
 
             <div>
               <label
-                htmlFor="publisher"
+                htmlFor={`${fieldId}-publisher`}
                 className={labelClass}
               >
                 ناشر
               </label>
 
               <select
-                id="publisher"
+                id={`${fieldId}-publisher`}
                 name="publisher_id"
                 defaultValue=""
                 disabled={!options?.publishers.length}
@@ -382,14 +383,14 @@ export default function NewResourcePage() {
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <label
-                  htmlFor="publication-year"
+                  htmlFor={`${fieldId}-publication-year`}
                   className={labelClass}
                 >
                   سال انتشار
                 </label>
 
                 <input
-                  id="publication-year"
+                  id={`${fieldId}-publication-year`}
                   name="publication_year"
                   type="number"
                   min={1}
@@ -401,14 +402,14 @@ export default function NewResourcePage() {
 
               <div>
                 <label
-                  htmlFor="calendar"
+                  htmlFor={`${fieldId}-calendar`}
                   className={labelClass}
                 >
                   نوع تقویم
                 </label>
 
                 <select
-                  id="calendar"
+                  id={`${fieldId}-calendar`}
                   name="calendar"
                   defaultValue=""
                   className={inputClass}
@@ -426,12 +427,12 @@ export default function NewResourcePage() {
           </div>
 
           <div>
-            <label htmlFor="isbn" className={labelClass}>
+            <label htmlFor={`${fieldId}-isbn`} className={labelClass}>
               شابک (ISBN)
             </label>
 
             <input
-              id="isbn"
+              id={`${fieldId}-isbn`}
               name="isbn"
               type="text"
               dir="ltr"
@@ -443,14 +444,14 @@ export default function NewResourcePage() {
 
           <div>
             <label
-              htmlFor="keywords"
+              htmlFor={`${fieldId}-keywords`}
               className={labelClass}
             >
               کلمات کلیدی
             </label>
 
             <input
-              id="keywords"
+              id={`${fieldId}-keywords`}
               name="keywords"
               type="text"
               placeholder="تاریخ، ایران، فرهنگ"
@@ -464,14 +465,14 @@ export default function NewResourcePage() {
 
           <div>
             <label
-              htmlFor="description"
+              htmlFor={`${fieldId}-description`}
               className={labelClass}
             >
               توضیحات کتاب
             </label>
 
             <textarea
-              id="description"
+              id={`${fieldId}-description`}
               name="description"
               rows={5}
               placeholder="توضیحات مربوط به کتاب را وارد کنید..."

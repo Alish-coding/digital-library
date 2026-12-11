@@ -1,7 +1,12 @@
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import "./librarian.css";
 import type { ReactNode } from "react";
+
+export const metadata: Metadata = {
+  title: "پنل کتابدار | کتابخانه دیجیتال",
+};
 
 export default function AdminLayout({
   children,
@@ -10,6 +15,7 @@ export default function AdminLayout({
 }) {
   return (
     <div
+      lang="fa"
       dir="rtl"
       className="librarian-panel min-h-screen bg-slate-100 text-slate-900"
     >
