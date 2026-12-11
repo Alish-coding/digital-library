@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAccountPermissions } from "../../../../components/admin/AccountPermissions";
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -26,6 +27,8 @@ const labelClass =
 
 export default function NewResourcePage() {
   const fieldId = useId();
+  const permissions = useAccountPermissions();
+  const canAddBook = permissions?.includes("resources.add_resource") ?? false;
   const [options, setOptions] =
     useState<DraftOptions | null>(null);
 
@@ -41,6 +44,8 @@ export default function NewResourcePage() {
     useState<AdminResource | null>(null);
 
   useEffect(() => {
+    if (!canAddBook) return;
+
     let isActive = true;
 
     getDraftOptions()
@@ -63,7 +68,7 @@ export default function NewResourcePage() {
     return () => {
       isActive = false;
     };
-  }, [attempt]);
+  }, [attempt, canAddBook]);
 
   function handleRetry() {
     setError(null);
@@ -76,7 +81,7 @@ export default function NewResourcePage() {
   ) {
     event.preventDefault();
 
-    if (isSaving || savedResource || !options) {
+    if (!canAddBook || isSaving || savedResource || !options) {
       return;
     }
 
@@ -101,6 +106,14 @@ export default function NewResourcePage() {
     } finally {
       setIsSaving(false);
     }
+  }
+
+  if (permissions === null) {
+    return <p role="status">در حال بررسی مجوزهای حساب...</p>;
+  }
+
+  if (!canAddBook) {
+    return <p role="alert">حساب شما مجوز افزودن کتاب ندارد.</p>;
   }
 
   return (

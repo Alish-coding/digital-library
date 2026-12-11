@@ -40,6 +40,13 @@ async function requestData<T>(path: string, options?: RequestInit) {
   return (await request<{ data: T }>(path, options)).data;
 }
 
+export async function getCurrentAccountPermissions(): Promise<string[]> {
+  if (useMocks) return mock.getDemoAccountPermissions();
+
+  const account = await requestData<{ system_permissions?: string[] }>("/api/v1/users/me");
+  return Array.isArray(account?.system_permissions) ? account.system_permissions : [];
+}
+
 export function listManagedResources(page = 1): Promise<PaginatedResponse<AdminResource>> {
   if (useMocks) return mock.listManagedResources(page);
   return request<PaginatedResponse<AdminResource>>(`${resourcesPath}?page=${page}&page_size=20`);

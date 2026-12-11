@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAccountPermissions } from "./AccountPermissions";
 
 import {
   publishResource,
@@ -45,11 +46,13 @@ export default function ResourcePublishPanel({
 
   const [intent, setIntent] = useState<PublishIntent | null>(null);
 
+  const hasPublishPermission = useAccountPermissions()?.includes("resources.publish_resource") ?? false;
   const isPublished = resource.status === "published";
 
   const errors = getPublicationErrors(resource, categories);
 
   const canPublish =
+    hasPublishPermission &&
     !isPublished &&
     errors.length === 0 &&
     !isPublishing &&
@@ -135,6 +138,8 @@ export default function ResourcePublishPanel({
       onBusyChange(false);
     }
   }
+
+  if (!isPublished && !hasPublishPermission) return null;
 
   return (
     <section className="mt-6 rounded-xl border border-gray-200 bg-white p-6">

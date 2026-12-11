@@ -1,6 +1,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import AddBookLink from "../../components/admin/AddBookLink";
+import { AccountPermissionsProvider } from "../../components/admin/AccountPermissions";
 import "./librarian.css";
 import type { ReactNode } from "react";
 
@@ -13,7 +15,7 @@ export default function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  return (
+  const panel = (
     <div
       lang="fa"
       dir="rtl"
@@ -40,12 +42,11 @@ export default function AdminLayout({
               مدیریت منابع
             </Link>
 
-            <Link
-              href="/admin/resources/new"
+            <AddBookLink
               className="block rounded-lg p-3 hover:bg-blue-50 hover:text-blue-600"
             >
               افزودن کتاب جدید
-            </Link>
+            </AddBookLink>
 
           </nav>
         </aside>
@@ -57,4 +58,6 @@ export default function AdminLayout({
       </div>
     </div>
   );
+
+  return <AccountPermissionsProvider>{panel}</AccountPermissionsProvider>;
 }

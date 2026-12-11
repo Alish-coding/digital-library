@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev --hostname localhost",
     "build": "next build",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
+    "test": "node --import tsx --test tests/*.test.ts tests/*.test.mjs",
     "start": "next start --hostname localhost"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "tailwindcss": "4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5.9"
   }
 }

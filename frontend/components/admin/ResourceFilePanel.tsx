@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAccountPermissions } from "./AccountPermissions";
 import {
   confirmFileVersion,
   getManagedResource,
@@ -60,10 +61,12 @@ export default function ResourceFilePanel({
   const [success, setSuccess] = useState("");
   const [needsRefresh, setNeedsRefresh] = useState(false);
 
+  const canManageFile = useAccountPermissions()?.includes("resources.upload_file") ?? false;
   const isDraft = resource.status === "draft";
   const pendingId = resource.pending_file_version_id;
   const hasConfirmedFile = resource.current_file_version_id !== null;
-  const canChooseFile = isDraft && pendingId === null && !hasConfirmedFile;
+  const canChooseFile = canManageFile && isDraft && pendingId === null && !hasConfirmedFile;
+  const canConfirmFile = canManageFile && isDraft && pendingId !== null;
 
   useEffect(() => {
     if (!canChooseFile) return;
@@ -82,7 +85,7 @@ export default function ResourceFilePanel({
   }, [limitsAttempt, canChooseFile]);
 
   async function performFileAction(action: () => Promise<void>) {
-    if (isBusy || disabled) return;
+    if (!canManageFile || isBusy || disabled) return;
     setError("");
     setSuccess("");
     setIsBusy(true);
@@ -141,7 +144,7 @@ export default function ResourceFilePanel({
   }
 
   async function handleConfirm() {
-    if (pendingId === null || !isDraft || needsRefresh) return;
+    if (!canConfirmFile || needsRefresh) return;
 
     await performFileAction(async () => {
       try {
@@ -223,7 +226,7 @@ export default function ResourceFilePanel({
           {resource.processing_status === "pending" && (
             <p className="mt-3 text-sm text-gray-500">پردازش متن در انتظار انجام است.</p>
           )}
-          {isDraft && pendingId !== null && (
+          {canConfirmFile && (
             <button
               type="button"
               onClick={handleConfirm}
@@ -252,7 +255,7 @@ export default function ResourceFilePanel({
         </div>
       )}
 
-      {(error || needsRefresh) && (
+      {canManageFile && (error || needsRefresh) && (
         <div className="mt-4 rounded-lg bg-red-50 p-3">
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           {needsRefresh && (

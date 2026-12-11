@@ -1,9 +1,9 @@
 
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import AddBookLink from "../../../components/admin/AddBookLink";
 import ResourceTable from "../../../components/admin/ResourceTable";
 import { listManagedResources } from "../../../lib/admin-api";
 import { getPanelErrorMessage } from "../../../lib/api-client";
@@ -73,12 +73,11 @@ export default function ResourcesPage() {
           مدیریت منابع
         </h1>
 
-        <Link
-          href="/admin/resources/new"
+        <AddBookLink
           className="rounded-lg bg-blue-600 px-4 py-2 text-white"
         >
           افزودن کتاب جدید
-        </Link>
+        </AddBookLink>
       </div>
 
       {isLoading ? (

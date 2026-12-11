@@ -53,6 +53,10 @@ function saveResources(resources: AdminResource[]) {
   saveState({ ...readState(), resources });
 }
 
+export function getDemoAccountPermissions(): string[] {
+  return [...examples.login_librarian.response.body.data.system_permissions];
+}
+
 export async function listManagedResources(
   page: number = 1
 ): Promise<PaginatedResponse<AdminResource>> {

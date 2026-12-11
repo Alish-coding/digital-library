@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import AddBookLink from "./AddBookLink";
 import type { AdminResource } from "../../types/admin";
 
 interface ResourceTableProps {
@@ -25,16 +26,12 @@ export default function ResourceTable({
           هنوز کتابی ثبت نشده است
         </h2>
 
-        <p className="mt-2 text-sm text-gray-500">
-          برای شروع، اولین کتاب را به کتابخانه اضافه کنید.
-        </p>
 
-        <Link
-          href="/admin/resources/new"
+        <AddBookLink
           className="mt-6 inline-block rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
         >
           افزودن اولین کتاب
-        </Link>
+        </AddBookLink>
       </div>
     );
   }

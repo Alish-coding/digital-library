@@ -66,3 +66,17 @@ test("structured errors retain status, code, message and field details", async (
     ...response.body.error,
   });
 });
+
+test("the librarian client reads permissions from the current same-origin account", async (t) => {
+  const permissions = ["resources.view_resource", "resources.publish_resource"];
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: { system_permissions: permissions } }),
+  );
+
+  assert.deepEqual(await api.getCurrentAccountPermissions(), permissions);
+  const [path, options] = fetch.mock.calls[0].arguments;
+  assert.equal(path, "/api/v1/users/me");
+  assert.equal(options.method, "GET");
+  assert.equal(options.credentials, "same-origin");
+  assert.equal(options.cache, "no-store");
+});
