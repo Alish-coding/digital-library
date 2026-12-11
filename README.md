@@ -34,7 +34,8 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 - Branch: `task/s1-02-frontend-setup` (based on the latest `origin/main`; no separate S1-01 branch was present).
 - Changed files: `README.md`, `frontend/AGENTS.md`.
 - Results: `pnpm install` succeeded with pnpm 11.25.0; `pnpm dev` served the existing home page at `http://localhost:3000` (HTTP 200), and browser inspection found no console errors; `pnpm build` compiled successfully and completed TypeScript checks.
-- Commits and PR: recorded in this task's PR and will be added here after publication.
+- Commit: `766e78e091535150b0058047c76551f1fe834e8e` — `docs: document frontend setup and verification`.
+- PR: not created; pushing was rejected with HTTP 403 because the authenticated GitHub account lacks write permission. No PR URL is available yet.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
