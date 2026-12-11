@@ -13,7 +13,7 @@ Build a Persian digital library. A librarian adds books. Visitors search and see
 | Add API routes | [backend/config/api.py](backend/config/api.py) |
 | Add database models | [backend/catalog/models.py](backend/catalog/models.py) |
 
-Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. This branch includes the librarian catalog, draft, file confirmation and publication APIs. Sign-in, book forms, uploads and public search are separate Sprint 1 tasks.
+Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. This branch includes the librarian catalog, draft, file confirmation, publication and public catalog APIs. Sign-in, the upload endpoint and frontend screens are separate Sprint 1 tasks.
 
 ## Open the starter on your computer
 
@@ -107,6 +107,10 @@ Use `/api/v1` before the paths below. Send a fresh CSRF token on writes. The tok
 | Search | `GET /search?q=Iran`, then `GET /resources/{id}` to open a result. | Visible books and their count, then the selected book's details. |
 
 For the server, keep three jobs clear: `upload_resource_file(user, book_id, file)` returns a pending file ID. `publish_resource(user, book_id, version, key)` checks the book and returns its new state. `search_resources(user, query, page, page_size)` returns only the books that user may see. Django checks permissions even if someone skips the website.
+
+Public catalog routes use page 1 and 20 books by default. Page sizes range from 1 to 100. A blank search lists visible books. A query can contain up to 200 characters. Search matches title, author, publisher, keywords and description. Results use the newest creation time first, then the highest ID.
+
+Search accepts 60 requests per minute per connecting IP in the local setup. Multi-process deployments need a shared Django cache for the throttle. Behind a proxy, the connecting IP can be the proxy address.
 
 ## What counts as done?
 
