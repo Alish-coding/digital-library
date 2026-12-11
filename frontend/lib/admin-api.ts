@@ -110,5 +110,3 @@ export function publishResource(
     body: JSON.stringify({ expected_version: expectedVersion }),
   });
 }
-
-export { getPublicationErrors } from "./admin-mock.ts";

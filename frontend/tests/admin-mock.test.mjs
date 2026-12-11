@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { beforeEach, test } from "node:test";
 import examples from "../mocks/admin/examples.json" with { type: "json" };
 import * as mock from "../lib/admin-mock.ts";
+import * as publication from "../lib/resource-publication.ts";
 
 beforeEach(() => {
   const storage = new Map();
@@ -68,4 +69,46 @@ test("invalid, duplicate, oversized and wrong-draft file operations follow the e
   await assert.rejects(mock.confirmFileVersion(another.id, upload.file_version_id, another.version), {
     message: examples.confirm_wrong_book.response.body.error.code,
   });
+});
+
+test("publishing blocks incomplete drafts and replays success with the original key", async () => {
+  const { request } = examples.create_full_draft;
+  const draft = await mock.createResource(request.json);
+  const key = crypto.randomUUID();
+  await assert.rejects(mock.publishResource(draft.id, draft.version, key), {
+    message: examples.publish_too_early.response.body.error.code,
+  });
+
+  const uploaded = await mock.uploadResourceFile(draft.id, await sampleFile("valid.pdf"));
+  const ready = await mock.confirmFileVersion(draft.id, uploaded.file_version_id, draft.version);
+  await assert.rejects(mock.publishResource(ready.id, draft.version, key), { message: "STALE_VERSION" });
+
+  const published = await mock.publishResource(ready.id, ready.version, key);
+  assert.equal(published.status, "published");
+  assert.equal(published.version, ready.version + 1);
+  assert.equal(published.processing_status, "pending");
+  assert.deepEqual(await mock.publishResource(ready.id, ready.version, key), published);
+  await assert.rejects(mock.publishResource(ready.id, published.version, key), {
+    message: "IDEMPOTENCY_CONFLICT",
+  });
+  assert.deepEqual(await mock.getManagedResource(ready.id), published);
+});
+
+test("publication readiness accepts the live category and policy IDs", () => {
+  const fixture = examples.confirm_file.response.body.data;
+  const resource = { ...fixture, category_id: 81, access_policy_id: 29 };
+  assert.deepEqual(publication.getPublicationErrors(resource, [{ id: 81, name: "تاریخ" }]), []);
+  assert.ok(publication.getPublicationErrors(resource, [{ id: 82, name: "علوم" }]).length);
+});
+
+test("older mock sessions preserve their drafts and publish keys", async () => {
+  const resource = examples.publish.response.body.data;
+  const key = examples.publish.request.headers["Idempotency-Key"];
+  const expectedVersion = resource.version - 1;
+  sessionStorage.setItem("library_mock_resources", JSON.stringify([resource]));
+  sessionStorage.setItem("library_mock_publish_records", JSON.stringify({
+    [key]: { resourceId: resource.id, expectedVersion, response: resource },
+  }));
+  await mock.createResource({ governing_collection_id: 2 });
+  assert.deepEqual(await mock.publishResource(resource.id, expectedVersion, key), resource);
 });

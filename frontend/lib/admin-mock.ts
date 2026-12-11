@@ -1,5 +1,6 @@
 
 import examples from "../mocks/admin/examples.json" with { type: "json" };
+import { getPublicationErrors } from "./resource-publication.ts";
 
 import type {
   AdminResource,
@@ -11,25 +12,45 @@ import type {
 import type { DraftInput } from "../types/draft";
 
 const STORAGE_KEY = "library_mock_resources";
+const FILE_HASH_KEY = "library_mock_file_hashes";
+const PUBLISH_KEY = "library_mock_publish_records";
 const PAGE_SIZE = 20;
 
-function readResources(): AdminResource[] {
-  const saved = sessionStorage.getItem(STORAGE_KEY);
+interface PublishRecord {
+  resourceId: number;
+  expectedVersion: number;
+  response: AdminResource;
+}
 
-  if (saved) {
-    return JSON.parse(saved) as AdminResource[];
-  }
+interface MockState {
+  resources: AdminResource[];
+  fileHashes: string[];
+  publishRecords: Record<string, PublishRecord>;
+}
 
-  return structuredClone(
-    examples.management_list.response.body.data
-  ) as AdminResource[];
+function readState(): MockState {
+  const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as
+    MockState | AdminResource[] | null;
+  if (saved && !Array.isArray(saved)) return saved;
+
+  // Preserve data from versions that stored resources, hashes and publish records separately.
+  return {
+    resources: saved ?? structuredClone(examples.management_list.response.body.data) as AdminResource[],
+    fileHashes: JSON.parse(sessionStorage.getItem(FILE_HASH_KEY) ?? "[]"),
+    publishRecords: JSON.parse(sessionStorage.getItem(PUBLISH_KEY) ?? "{}"),
+  };
+}
+
+function saveState(state: MockState) {
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function readResources() {
+  return readState().resources;
 }
 
 function saveResources(resources: AdminResource[]) {
-  sessionStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(resources)
-  );
+  saveState({ ...readState(), resources });
 }
 
 export async function listManagedResources(
@@ -299,8 +320,6 @@ export async function updateResource(
   return updatedResource;
 }
 
-const FILE_HASH_KEY = "library_mock_file_hashes";
-
 function hasExpectedFileHeader(bytes: ArrayBuffer, type: FileType) {
   const decoder = new TextDecoder();
   if (type === "pdf") {
@@ -364,11 +383,8 @@ export async function uploadResourceFile(
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 
-  const hashes: string[] = JSON.parse(
-    sessionStorage.getItem(FILE_HASH_KEY) || "[]"
-  );
-
-  const resources = readResources();
+  const state = readState();
+  const { resources } = state;
 
   const resource = resources.find(
     (item) => item.id === id
@@ -385,7 +401,7 @@ export async function uploadResourceFile(
     throw new Error("INVALID_STATE");
   }
 
-  if (hashes.includes(hash)) {
+  if (state.fileHashes.includes(hash)) {
     throw new Error("DUPLICATE_FILE");
   }
 
@@ -411,16 +427,11 @@ export async function uploadResourceFile(
     processing_status: "pending",
   };
 
-  saveResources(
-    resources.map((item) =>
-      item.id === id ? updatedResource : item
-    )
-  );
-
-  sessionStorage.setItem(
-    FILE_HASH_KEY,
-    JSON.stringify([...hashes, hash])
-  );
+  saveState({
+    ...state,
+    resources: resources.map((item) => item.id === id ? updatedResource : item),
+    fileHashes: [...state.fileHashes, hash],
+  });
 
   return {
     file_version_id: fileVersionId,
@@ -475,63 +486,13 @@ export async function confirmFileVersion(
   return updatedResource;
 }
 
-const PUBLISH_KEY = "library_mock_publish_records";
-
-interface PublishRecord {
-  resourceId: number;
-  expectedVersion: number;
-  response: AdminResource;
-}
-
-export function getPublicationErrors(
-  resource: AdminResource
-): string[] {
-  const errors: string[] = [];
-  const catalog = examples.catalog.response.body.data;
-
-  if (!resource.title?.trim()) {
-    errors.push("عنوان کتاب را وارد کنید.");
-  }
-
-  if (!resource.language?.trim()) {
-    errors.push("زبان کتاب را مشخص کنید.");
-  }
-
-  if (
-    !catalog.categories.some(
-      (item) => item.id === resource.category_id
-    )
-  ) {
-    errors.push("دسته‌بندی معتبر انتخاب کنید.");
-  }
-
-  if (
-    resource.current_file_version_id === null ||
-    (resource.file_type !== "pdf" && resource.file_type !== "epub")
-  ) {
-    errors.push("ابتدا فایل کتاب را تأیید کنید.");
-  }
-
-  if (resource.pending_file_version_id !== null) {
-    errors.push("فایل در انتظار تأیید است.");
-  }
-
-  const approvedPolicy =
-    examples.create_minimal_draft.response.body.data.access_policy_id;
-
-  if (resource.access_policy_id !== approvedPolicy) {
-    errors.push("سیاست دسترسی کتاب معتبر نیست.");
-  }
-
-  return errors;
-}
-
 export async function publishResource(
   id: number,
   expectedVersion: number,
   key: string
 ): Promise<AdminResource> {
-  const resources = readResources();
+  const state = readState();
+  const { resources, publishRecords } = state;
   const resource = resources.find((item) => item.id === id);
 
   if (!resource) {
@@ -549,11 +510,7 @@ export async function publishResource(
     throw new Error("INVALID_INPUT");
   }
 
-  const records: Record<string, PublishRecord> = JSON.parse(
-    sessionStorage.getItem(PUBLISH_KEY) || "{}"
-  );
-
-  const previous = records[key];
+  const previous = publishRecords[key];
 
   if (previous) {
     if (
@@ -574,7 +531,9 @@ export async function publishResource(
     throw new Error("INVALID_STATE");
   }
 
-  if (getPublicationErrors(resource).length > 0) {
+  const approvedPolicy = examples.create_minimal_draft.response.body.data.access_policy_id;
+  const categories = examples.catalog.response.body.data.categories;
+  if (resource.access_policy_id !== approvedPolicy || getPublicationErrors(resource, categories).length > 0) {
     throw new Error("INVALID_INPUT");
   }
 
@@ -584,19 +543,14 @@ export async function publishResource(
     version: resource.version + 1,
   };
 
-  saveResources(
-    resources.map((item) =>
-      item.id === id ? publishedResource : item
-    )
-  );
-
-  records[key] = {
-    resourceId: id,
-    expectedVersion,
-    response: publishedResource,
-  };
-
-  sessionStorage.setItem(PUBLISH_KEY, JSON.stringify(records));
+  saveState({
+    ...state,
+    resources: resources.map((item) => item.id === id ? publishedResource : item),
+    publishRecords: {
+      ...publishRecords,
+      [key]: { resourceId: id, expectedVersion, response: publishedResource },
+    },
+  });
 
   return publishedResource;
 }

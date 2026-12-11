@@ -600,6 +600,7 @@ function ResourceDetails({ id }: { id: number }) {
       <ResourcePublishPanel
         key={`publish-${resource.id}`}
         resource={resource}
+        categories={options?.categories}
         onChange={setResource}
         onBusyChange={setIsPublishBusy}
         onConflict={() => setHasConflict(true)}

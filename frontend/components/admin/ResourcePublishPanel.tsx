@@ -1,19 +1,20 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import {
   publishResource,
-  getPublicationErrors,
   getManagedResource,
 } from "../../lib/admin-api";
 
-import type { AdminResource } from "../../types/admin";
-import { getApiErrorCode } from "../../lib/api-client";
+import type { AdminResource, DraftOptions } from "../../types/admin";
+import { ApiError, getApiErrorCode, getPanelErrorMessage } from "../../lib/api-client";
+import { getPublicationErrors } from "../../lib/resource-publication";
 
 interface ResourcePublishPanelProps {
   resource: AdminResource;
+  categories?: DraftOptions["categories"];
   onChange: (resource: AdminResource) => void;
   onBusyChange: (busy: boolean) => void;
   onConflict: () => void;
@@ -29,6 +30,7 @@ interface PublishIntent {
 
 export default function ResourcePublishPanel({
   resource,
+  categories,
   onChange,
   onBusyChange,
   onConflict,
@@ -41,11 +43,11 @@ export default function ResourcePublishPanel({
   const [latestVersion, setLatestVersion] =
     useState<number | null>(null);
 
-  const intent = useRef<PublishIntent | null>(null);
+  const [intent, setIntent] = useState<PublishIntent | null>(null);
 
   const isPublished = resource.status === "published";
 
-  const errors = getPublicationErrors(resource);
+  const errors = getPublicationErrors(resource, categories);
 
   const canPublish =
     !isPublished &&
@@ -59,10 +61,11 @@ export default function ResourcePublishPanel({
       return;
     }
 
+    let currentIntent = intent;
     if (
-      !intent.current ||
-      intent.current.resourceId !== resource.id ||
-      intent.current.version !== resource.version
+      !currentIntent ||
+      currentIntent.resourceId !== resource.id ||
+      currentIntent.version !== resource.version
     ) {
       const confirmed = window.confirm(
         "آخرین اطلاعات ذخیره‌شده کتاب منتشر خواهد شد. تغییرات ذخیره‌نشده منتشر نمی‌شوند و پس از انتشار امکان ویرایش وجود ندارد. ادامه می‌دهید؟"
@@ -72,14 +75,14 @@ export default function ResourcePublishPanel({
         return;
       }
 
-      intent.current = {
+      currentIntent = {
         resourceId: resource.id,
         version: resource.version,
         key: crypto.randomUUID(),
       };
+      setIntent(currentIntent);
     }
 
-    const currentIntent = intent.current;
 
     setError("");
     setIsPublishing(true);
@@ -93,16 +96,18 @@ export default function ResourcePublishPanel({
       );
 
       onChange(updated);
-      intent.current = null;
+      setIntent(null);
     } catch (error) {
       const code = getApiErrorCode(error);
 
       if (
+        (error instanceof ApiError && error.status === 409) ||
         code === "STALE_VERSION" ||
         code === "IDEMPOTENCY_CONFLICT" ||
         code === "INVALID_STATE"
       ) {
         setHasConflict(true);
+        setIntent(null);
         onConflict();
 
         setError(
@@ -119,15 +124,11 @@ export default function ResourcePublishPanel({
           setLatestVersion(null);
         }
       } else if (code === "INVALID_INPUT") {
-        setError(
-          "اطلاعات کتاب برای انتشار کامل نیست."
-        );
+        setError(getPanelErrorMessage(error, "اطلاعات کتاب برای انتشار کامل نیست."));
 
-        intent.current = null;
+        setIntent(null);
       } else {
-        setError(
-          "انتشار ناموفق بود. لطفاً دوباره تلاش کنید."
-        );
+        setError(getPanelErrorMessage(error, "انتشار ناموفق بود. لطفاً دوباره تلاش کنید."));
       }
     } finally {
       setIsPublishing(false);
@@ -207,7 +208,7 @@ export default function ResourcePublishPanel({
             >
               {isPublishing
                 ? "در حال انتشار..."
-                : error && !hasConflict
+                : error && !hasConflict && intent?.version === resource.version
                   ? "تلاش مجدد"
                   : "انتشار کتاب"}
             </button>
