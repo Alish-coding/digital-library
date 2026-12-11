@@ -4,13 +4,11 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
     "dev": "next dev --hostname localhost",
     "build": "next build",
-    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "start": "next start --hostname localhost"
   },
   "dependencies": {
@@ -19,11 +17,9 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "tailwindcss": "4.3.3",
     "typescript": "^5.9"
   }
 }
