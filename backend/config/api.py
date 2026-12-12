@@ -1,39 +1,109 @@
-from django.http import JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from ninja import NinjaAPI
+from ninja.errors import HttpError, ValidationError as NinjaValidationError
+from ninja.security import django_auth
 
 from catalog.access import ManagementAccessError
+from catalog.authentication import logout_user, serialize_user
 
 api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
 
 
-@api.exception_handler(ManagementAccessError)
-def management_access_failure(request, error):
-    response = JsonResponse(
-        {"error": {"code": error.code, "message": str(error)}},
-        status=error.status,
-    )
+def _error_response(status, code, message, fields=None):
+    error = {"code": code, "message": message}
+    if fields:
+        error["fields"] = fields
+    response = JsonResponse({"error": error}, status=status)
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+@api.exception_handler(ManagementAccessError)
+def management_access_failure(request, error):
+    return _error_response(error.status, error.code, str(error))
+
+
+@api.exception_handler(HttpError)
+def http_error_failure(request, error):
+    status = error.status_code
+    if status == 401:
+        return _error_response(401, "AUTH_REQUIRED", "Sign in first.")
+    if status == 403 and "csrf" in error.message.lower():
+        return _error_response(
+            403, "CSRF_FAILED", "Get a fresh security token and try again."
+        )
+    if status == 403:
+        return _error_response(403, "FORBIDDEN", "You do not have permission to do this.")
+    if status == 404:
+        return _error_response(404, "NOT_FOUND", "The requested item was not found.")
+    if status == 422:
+        return _error_response(422, "INVALID_INPUT", "Check the highlighted fields.")
+    if status == 429:
+        return _error_response(429, "RATE_LIMITED", "Too many requests. Wait a moment and try again.")
+    return _error_response(500, "SERVER_ERROR", "The request could not be completed.")
+
+
+@api.exception_handler(NinjaValidationError)
+def validation_failure(request, error):
+    fields = {}
+    for detail in error.errors:
+        location = detail.get("loc", ())
+        field = next(
+            (
+                str(part)
+                for part in reversed(location)
+                if isinstance(part, (str, int))
+                and str(part) not in {"body", "query", "header", "path", "cookie"}
+            ),
+            "body",
+        )
+        fields[field] = detail.get("msg", "Enter a valid value.")
+    return _error_response(422, "INVALID_INPUT", "Check the highlighted fields.", fields or None)
+
+
+@api.exception_handler(Http404)
+def not_found_failure(request, error):
+    return _error_response(404, "NOT_FOUND", "The requested item was not found.")
 
 
 @api.get("/health")
 def health(request):
     response = JsonResponse({"data": {"status": "ok"}})
-    response["Cache-Control"] = "no-store"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api.get("/users/me", auth=django_auth)
+def current_user(request: HttpRequest):
+    if not request.user.is_active:
+        return _error_response(401, "AUTH_REQUIRED", "Sign in first.")
+    response = JsonResponse({"data": serialize_user(request.user)})
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api.post("/auth/logout", auth=django_auth)
+def logout_current_user(request: HttpRequest):
+    if not request.user.is_active:
+        return _error_response(401, "AUTH_REQUIRED", "Sign in first.")
+    logout_user(request)
+    response = HttpResponse(status=204)
+    response["Cache-Control"] = "private, no-store"
     return response
 
 
 @never_cache
 @require_GET
 def csrf_token(request):
-    return JsonResponse({"data": {"csrf_token": get_token(request)}})
+    response = JsonResponse({"data": {"csrf_token": get_token(request)}})
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def csrf_failure(request, reason=""):
-    return JsonResponse(
-        {"error": {"code": "CSRF_FAILED", "message": "Refresh the security token and try again."}},
-        status=403,
+    return _error_response(
+        403, "CSRF_FAILED", "Get a fresh security token and try again."
     )
