@@ -43,6 +43,7 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 - Commit: `0c678e68f033c9ed0dbdbd0dd9782963770fc1e6` — `feat: add shared API request client`.
 - Changed files in that commit: `frontend/lib/api-client.ts`, `frontend/tests/api-client.test.ts`.
 - Documentation commit: `23640c2c77b5d859372378c59edf26a2859128ab` — `docs: record shared API client verification`; changed `README.md`. No tests were rerun for this documentation-only commit.
+- Documentation commit: `17fc94737323b35f05745b3c1d8fccf5ed2990b8` — `docs: record published API client branch and PR blocker`; changed `README.md`. No tests were rerun for this documentation-only commit.
 - Implementation: typed `apiRequest`, `initializeCsrf` (including explicit forced refresh), and `getCurrentUser`; same-origin `/api/v1` fetches, session cookies, CSRF for unsafe methods, JSON and FormData support, preserved response envelopes, 204 handling, and normalized errors.
 - Verification: `pnpm test` — 17 passed; `pnpm build` — passed; `pnpm exec tsc --noEmit` — passed. Tests use isolated fetch mocks; live Django integration was not run.
 - Reference note: the supplied `پروژه.pdf` text extraction was unreadable. The implementation follows the readable English `CONTRACTS.md` and `SETUP.md` API/session requirements.
