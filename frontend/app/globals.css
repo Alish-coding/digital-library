@@ -39,3 +39,61 @@ button {
 
 button:disabled { opacity: 0.7; }
 :focus-visible { outline: 3px solid #d07822; outline-offset: 4px; }
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #9aaca4;
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+form [role="alert"] { margin: 0; color: #9c2c20; }
+nav button { margin-inline-start: auto; }
+
+main ul[aria-label="فهرست کتاب‌های عمومی"] {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+main ul[aria-label="فهرست کتاب‌های عمومی"] article,
+main > section article {
+  padding: 1rem;
+  border: 1px solid #c5d0ca;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+nav[aria-label="صفحه‌بندی فهرست کتاب‌ها"] {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+
+dt { font-weight: 700; }
+dd { margin: 0; }
+
+@media (max-width: 32rem) {
+  nav[aria-label="صفحه‌بندی فهرست کتاب‌ها"] {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  dl { grid-template-columns: 1fr; gap: 0.25rem; }
+  dd { margin-block-end: 0.5rem; }
+}
