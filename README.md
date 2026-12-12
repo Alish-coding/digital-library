@@ -29,6 +29,125 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts. To verify the optimized production build, run `pnpm build` from `frontend/`.
 
+## Run the full application locally
+
+The website is a Next.js frontend, Django API and PostgreSQL database. The frontend proxies `/api/v1/*` requests to Django at `http://127.0.0.1:8000` by default. Start PostgreSQL and Django before testing API-backed pages. Keep the frontend and backend terminals open while you use the app. No separate Redis, Celery or RQ service is configured in the checked local development path.
+
+### Requirements
+
+- Docker Desktop with Linux containers, for the PostgreSQL 17 development database. The database port is bound to `127.0.0.1` only.
+- Python 3.12 or 3.13 and the backend requirements in `backend/requirements.txt`.
+- Node.js 22.13 or newer and pnpm 11.25.0, as declared in `frontend/package.json`.
+- The ports `5432` (PostgreSQL), `8000` (Django) and `3000` (Next.js) must be available. The project proxy can be changed with `DJANGO_ORIGIN` if Django runs elsewhere.
+
+These steps use PowerShell on Windows. Do not put real passwords in Git, command history, screenshots or chat. `backend/.env` is local configuration and must remain untracked.
+
+### 1. Start PostgreSQL
+
+For a first-time setup, choose a local-only database password and create a persistent PostgreSQL 17 container and volume:
+
+```powershell
+$dbPassword = Read-Host "Choose a local PostgreSQL password"
+docker run --name digital-library-local-postgres `
+  --env POSTGRES_DB=library_dev `
+  --env POSTGRES_USER=library_dev `
+  --env POSTGRES_PASSWORD=$dbPassword `
+  --publish 127.0.0.1:5432:5432 `
+  --volume digital-library-local-postgres-data:/var/lib/postgresql/data `
+  --detach postgres:17
+```
+
+Wait for the database to become ready:
+
+```powershell
+docker exec digital-library-local-postgres pg_isready -U library_dev -d library_dev
+```
+
+Expected output includes `accepting connections`. On later runs, start the existing container instead of creating another one:
+
+```powershell
+docker start digital-library-local-postgres
+```
+
+If the first-time `docker run` command reports that the container name is already in use, do not delete the container or volume; use `docker start digital-library-local-postgres` instead.
+
+The named volume preserves database contents when the container is stopped. Do not remove the volume to stop the app.
+
+### 2. Configure and migrate Django
+
+In a new PowerShell terminal, from the repository root. If your installed Python is 3.12 rather than 3.13, use `py -3.12` in the first command.
+
+```powershell
+cd backend
+if (-not (Test-Path .venv)) { py -3.13 -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+If `.venv` or `.env` already exists, keep it; do not overwrite local configuration. Edit `backend/.env` and set `DB_PASSWORD` to the same password used when the PostgreSQL container was first created. The example file sets the database name, user, host and port to the project's local defaults. Keep `DJANGO_DEBUG=1` for local development only.
+
+If PowerShell blocks activation because of the execution policy, allow scripts for the current terminal only, then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+Apply database migrations and check Django:
+
+```powershell
+python manage.py migrate
+python manage.py check
+```
+
+To create sample accounts and books on a new local demo database, set a strong local password and seed the data:
+
+```powershell
+$env:LIBRARY_DEMO_PASSWORD = Read-Host "Choose a strong demo-account password"
+python manage.py seed_demo
+```
+
+The command prints the sample resource IDs. The `demo_librarian`, `demo_librarian_b` and `demo_reader` accounts use the `LIBRARY_DEMO_PASSWORD` value. Keep that value available for local sign-in; rerunning the seed command does not change passwords on accounts it already created.
+
+Start the backend and leave this terminal running:
+
+```powershell
+python manage.py runserver 127.0.0.1:8000
+```
+
+### 3. Start Next.js
+
+In another PowerShell terminal, from the repository root. The following uses the exact pnpm version pinned by this project without requiring a global pnpm install:
+
+```powershell
+cd frontend
+npx --yes pnpm@11.25.0 install --frozen-lockfile
+npx --yes pnpm@11.25.0 dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Check the API proxy at [http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health); a healthy response contains `"status":"ok"`. The Django API is also directly available at [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health).
+
+On the Windows development machine used for the documented verification, Node.js 23.0.0 required `NODE_OPTIONS=--experimental-sqlite` when invoking pnpm 11.25.0. If you use that Node version and pnpm reports that SQLite is unavailable, set this before running the pnpm commands above, then rerun them:
+
+```powershell
+$env:NODE_OPTIONS = '--experimental-sqlite'
+```
+
+Most users should use a supported Node.js release and will not need that workaround. If you changed the Django origin or frontend port, update `DJANGO_ORIGIN` and `DJANGO_CSRF_TRUSTED_ORIGINS` to match; the browser origin must be trusted by Django for write requests.
+
+### Stop and restart
+
+Press `Ctrl+C` in the Next.js and Django terminals. Stop PostgreSQL without deleting its data:
+
+```powershell
+docker stop digital-library-local-postgres
+```
+
+Restart later with `docker start digital-library-local-postgres`, then start Django and Next.js again. Do not run `docker volume rm`, `docker compose down -v`, or Django `flush` unless you intentionally want to delete local data.
+
+For browser steps, expected results, the test report and known limitations, see [frontend/TESTING.md](frontend/TESTING.md).
+
 ### S1-02 — Frontend setup verification
 
 - Branch: `task/s1-02-frontend-setup` (based on the latest `origin/main`; no separate S1-01 branch was present).
