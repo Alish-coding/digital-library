@@ -48,7 +48,16 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 - Verification: `pnpm test` — 17 passed; `pnpm build` — passed; `pnpm exec tsc --noEmit` — passed. Tests use isolated fetch mocks; live Django integration was not run.
 - Reference note: the supplied `پروژه.pdf` text extraction was unreadable. The implementation follows the readable English `CONTRACTS.md` and `SETUP.md` API/session requirements.
 - Remote branch: published as `origin/task/s1-11a-api-client`.
-- Pull request: not created. The GitHub CLI push was rejected with HTTP 403 for account `ahmadxl669`; GitHub Desktop successfully published the branch and opened the comparison page, but the browser is signed out and no GitHub login is saved in the browser vault. The compare target is `task/s1-02-frontend-setup`.
+- Pull request: not created. The GitHub CLI push was rejected with HTTP 403 for the configured GitHub account; GitHub Desktop successfully published the branch and opened the comparison page, but the browser is signed out and no GitHub login is saved in the browser vault. The compare target is `task/s1-02-frontend-setup`.
+
+### Frontend authentication prerequisite check — blocked
+
+- The local `integration/auth-prerequisites` branch was created from `task/s1-11a-api-client` at `cbd49716cb62790eacc693e88ecae765afe42f6e`. S1-11a commit `0c678e68f033c9ed0dbdbd0dd9782963770fc1e6` is in its ancestry.
+- S1-06 session authentication is commit `7deee2b43e1545ef70d255ef957e423c985b3d6c` on `origin/feature/S1-06-auth-session` (branch tip `f954a14d148135b98ef701f2eb3243c69879b142`). It is not in the integration branch ancestry. Its net changes from the common base `d2c8475310b36b9fc9870a0b3ed50df429fd3bd1` are backend-only: `backend/catalog/auth_views.py`, `backend/catalog/authentication.py`, `backend/catalog/rate_limits.py`, `backend/catalog/tests/test_auth_api.py`, `backend/config/api.py`, `backend/config/settings.py`, and `backend/config/urls.py`. No frontend files are changed by that prerequisite.
+- The current S1-11a base's `backend/config/urls.py` exposes only CSRF and the Ninja API; it does not include the S1-06 registration/login routes. Integrating the required S1-06 behavior therefore requires backend files, which this frontend-only task forbids.
+- A local merge attempt found a conflict in `backend/config/api.py`. A temporary resolution was discarded with `git merge --abort`; the integration branch is clean and no backend changes or merge commit remain. The original prerequisite branches are unchanged. `task/authentication-flow` was not created, and no authentication UI was implemented.
+- To proceed, use a frontend base whose backend already includes the S1-06 endpoints, or authorize a separate backend integration. Do not silently include the backend-only S1-06 changes in this frontend task.
+- Preflight frontend checks on S1-11a: `pnpm test` — 17 passed; `pnpm exec tsc --noEmit` — passed; `pnpm build` — passed. S1-06 backend tests and live Django integration were not run as part of this blocked frontend-only integration.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
