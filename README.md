@@ -35,7 +35,17 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 - Changed files: `README.md`, `frontend/AGENTS.md`.
 - Results: `pnpm install` succeeded with pnpm 11.25.0; `pnpm dev` served the existing home page at `http://localhost:3000` (HTTP 200), and browser inspection found no console errors; `pnpm build` compiled successfully and completed TypeScript checks.
 - Commit: `766e78e091535150b0058047c76551f1fe834e8e` — `docs: document frontend setup and verification`.
-- PR: not created; pushing was rejected with HTTP 403 because the authenticated GitHub account lacks write permission. No PR URL is available yet.
+- PR: [#11](https://github.com/Alish-coding/digital-library/pull/11) is open and targets `main`.
+
+### S1-11a — Shared API request client
+
+- Branch: `task/s1-11a-api-client`, based on `task/s1-02-frontend-setup` to retain the frontend setup work.
+- Commit: `0c678e68f033c9ed0dbdbd0dd9782963770fc1e6` — `feat: add shared API request client`.
+- Changed files in that commit: `frontend/lib/api-client.ts`, `frontend/tests/api-client.test.ts`.
+- Implementation: typed `apiRequest`, `initializeCsrf` (including explicit forced refresh), and `getCurrentUser`; same-origin `/api/v1` fetches, session cookies, CSRF for unsafe methods, JSON and FormData support, preserved response envelopes, 204 handling, and normalized errors.
+- Verification: `pnpm test` — 17 passed; `pnpm build` — passed; `pnpm exec tsc --noEmit` — passed. Tests use isolated fetch mocks; live Django integration was not run.
+- Reference note: the supplied `پروژه.pdf` text extraction was unreadable. The implementation follows the readable English `CONTRACTS.md` and `SETUP.md` API/session requirements.
+- Pull request: not opened. Publishing failed because GitHub rejected the CLI account `ahmadxl669` with HTTP 403; GitHub Desktop publication is still pending.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
