@@ -75,7 +75,7 @@ def register_user(data: dict[str, str]) -> User:
 
     try:
         with transaction.atomic():
-            if User.objects.filter(username=username).exists():
+            if User.objects.filter(username=user.username).exists():
                 raise DuplicateUsernameError
 
             user.set_password(password)
@@ -84,7 +84,7 @@ def register_user(data: dict[str, str]) -> User:
             user.groups.add(user_group)
     except IntegrityError as error:
         # Close the race between the pre-check and the database unique constraint.
-        if User.objects.filter(username=username).exists():
+        if User.objects.filter(username=user.username).exists():
             raise DuplicateUsernameError from error
         raise
 

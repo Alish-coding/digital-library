@@ -110,6 +110,27 @@ class AuthApiTests(TestCase):
         self.assertEqual(duplicate.json()["error"]["code"], "DUPLICATE_USERNAME")
         self.assertNotIn("fields", duplicate.json()["error"])
 
+    def test_duplicate_username_after_normalization_returns_conflict(self):
+        User.objects.create_user(
+            username="readerone",
+            email="readerone@example.test",
+            password="Very-Strong-Test-Password-94",
+        )
+
+        token = self.csrf_token()
+        response = self.post_json(
+            "/api/v1/auth/register",
+            {
+                "username": "\uff52\uff45\uff41\uff44\uff45\uff52\uff4f\uff4e\uff45",
+                "email": "normalized-duplicate@example.test",
+                "password": "Very-Strong-Test-Password-94",
+            },
+            token,
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error"]["code"], "DUPLICATE_USERNAME")
+        self.assertEqual(User.objects.filter(username="readerone").count(), 1)
     def test_registration_and_login_reject_missing_csrf_before_business_logic(self):
         registration = self.post_json(
             "/api/v1/auth/register",
