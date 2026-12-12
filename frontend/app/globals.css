@@ -39,3 +39,21 @@ button {
 
 button:disabled { opacity: 0.7; }
 :focus-visible { outline: 3px solid #d07822; outline-offset: 4px; }
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #9aaca4;
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+form [role="alert"] { margin: 0; color: #9c2c20; }
+nav button { margin-inline-start: auto; }
