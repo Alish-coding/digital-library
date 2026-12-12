@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 from typing import BinaryIO
 from uuid import UUID, uuid4
 from xml.etree import ElementTree
+from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -206,6 +207,7 @@ def _validate_epub(stream: BinaryIO) -> None:
                 )
 
             entry_names: set[str] = set()
+            entry_files: set[str] = set()
             declared_expanded_bytes = 0
             for info in entries:
                 if (
@@ -227,6 +229,7 @@ def _validate_epub(stream: BinaryIO) -> None:
                         "The file type or content is invalid.",
                     )
                 if not info.is_dir():
+                    entry_files.add(info.filename)
                     declared_expanded_bytes += info.file_size
                     if declared_expanded_bytes > MAX_EPUB_EXPANDED_BYTES:
                         raise _upload_error(
@@ -327,6 +330,74 @@ def _validate_epub(stream: BinaryIO) -> None:
                     "UNSUPPORTED_FILE",
                     "The file type or content is invalid.",
                 )
+
+            manifest_items: dict[str, str] = {}
+            for item in package_children["manifest"]:
+                if _local_xml_name(item.tag) != "item":
+                    raise _upload_error(
+                        415,
+                        "UNSUPPORTED_FILE",
+                        "The file type or content is invalid.",
+                    )
+                item_id = item.get("id")
+                href = item.get("href")
+                if not item_id or not href or item_id in manifest_items:
+                    raise _upload_error(
+                        415,
+                        "UNSUPPORTED_FILE",
+                        "The file type or content is invalid.",
+                    )
+                manifest_items[item_id] = href
+
+            spine_items = list(package_children["spine"])
+            if not spine_items or any(
+                _local_xml_name(item.tag) != "itemref" for item in spine_items
+            ):
+                raise _upload_error(
+                    415,
+                    "UNSUPPORTED_FILE",
+                    "The file type or content is invalid.",
+                )
+
+            package_directory = posixpath.dirname(package_path)
+            for spine_item in spine_items:
+                item_id = spine_item.get("idref")
+                href = manifest_items.get(item_id or "")
+                if not href:
+                    raise _upload_error(
+                        415,
+                        "UNSUPPORTED_FILE",
+                        "The file type or content is invalid.",
+                    )
+                parsed_href = urlsplit(href)
+                href_path = unquote(parsed_href.path)
+                drive, _ = ntpath.splitdrive(href_path)
+                if (
+                    parsed_href.scheme
+                    or parsed_href.netloc
+                    or not href_path
+                    or href_path.startswith("/")
+                    or "\\" in href_path
+                    or "\x00" in href_path
+                    or drive
+                ):
+                    raise _upload_error(
+                        415,
+                        "UNSUPPORTED_FILE",
+                        "The file type or content is invalid.",
+                    )
+                chapter_path = posixpath.normpath(
+                    posixpath.join(package_directory, href_path)
+                )
+                if (
+                    not _safe_epub_path(chapter_path)
+                    or chapter_path not in entry_files
+                ):
+                    raise _upload_error(
+                        415,
+                        "UNSUPPORTED_FILE",
+                        "The file type or content is invalid.",
+                    )
 
             # Stream every member once under a total expanded-size bound. This
             # checks each ZIP CRC without extracting untrusted paths to disk.

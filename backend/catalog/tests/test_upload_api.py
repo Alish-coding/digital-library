@@ -37,7 +37,13 @@ def valid_pdf_bytes(page_count=1, *, encrypted=False):
     return stream.getvalue()
 
 
-def valid_epub_bytes(*, package_path="OEBPS/content.opf", extra_payload=b"chapter"):
+def valid_epub_bytes(
+    *,
+    package_path="OEBPS/content.opf",
+    extra_payload=b"chapter",
+    include_chapter=True,
+    spine_idref="chapter",
+):
     archive_stream = BytesIO()
     container = (
         '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">'
@@ -51,13 +57,16 @@ def valid_epub_bytes(*, package_path="OEBPS/content.opf", extra_payload=b"chapte
         '<metadata><dc:title>Sample book</dc:title></metadata>'
         '<manifest><item id="chapter" href="chapter.xhtml" '
         'media-type="application/xhtml+xml"/></manifest>'
-        '<spine><itemref idref="chapter"/></spine></package>'
+        '<spine><itemref idref="'
+        + spine_idref
+        + '"/></spine></package>'
     ).encode()
     with ZipFile(archive_stream, "w") as archive:
         archive.writestr("mimetype", b"application/epub+zip", compress_type=ZIP_STORED)
         archive.writestr("META-INF/container.xml", container, compress_type=ZIP_DEFLATED)
         archive.writestr(package_path, package, compress_type=ZIP_DEFLATED)
-        archive.writestr("OEBPS/chapter.xhtml", extra_payload, compress_type=ZIP_DEFLATED)
+        if include_chapter:
+            archive.writestr("OEBPS/chapter.xhtml", extra_payload, compress_type=ZIP_DEFLATED)
     return archive_stream.getvalue()
 
 
@@ -193,6 +202,36 @@ class UploadApiTests(TestCase):
         stored = StoredFile.objects.get()
         self.assertEqual(stored.file_type, "epub")
         self.assertEqual(stored.sha256, sha256(content).hexdigest())
+
+    def test_epub_missing_spine_chapter_file_is_rejected(self):
+        token = self.login(self.librarian)
+        response = self.upload(
+            self.resource.pk,
+            "missing-chapter.epub",
+            valid_epub_bytes(include_chapter=False),
+            token,
+        )
+
+        self.assertEqual(response.status_code, 415)
+        self.assertEqual(response.json()["error"]["code"], "UNSUPPORTED_FILE")
+        self.assertEqual(StoredFile.objects.count(), 0)
+        self.assertEqual(FileVersion.objects.count(), 0)
+        self.assertEqual(list(self.private_root.iterdir()), [])
+
+    def test_epub_spine_reference_without_manifest_item_is_rejected(self):
+        token = self.login(self.librarian)
+        response = self.upload(
+            self.resource.pk,
+            "missing-manifest-reference.epub",
+            valid_epub_bytes(spine_idref="not-in-manifest"),
+            token,
+        )
+
+        self.assertEqual(response.status_code, 415)
+        self.assertEqual(response.json()["error"]["code"], "UNSUPPORTED_FILE")
+        self.assertEqual(StoredFile.objects.count(), 0)
+        self.assertEqual(FileVersion.objects.count(), 0)
+        self.assertEqual(list(self.private_root.iterdir()), [])
 
     def test_bad_file_bytes_and_extension_mismatch_are_rejected_without_storage(self):
         token = self.login(self.librarian)
