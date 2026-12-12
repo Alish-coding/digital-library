@@ -13,7 +13,7 @@ Build a Persian digital library. A librarian adds books. Visitors search and see
 | Add API routes | [backend/config/api.py](backend/config/api.py) |
 | Add database models | [backend/catalog/models.py](backend/catalog/models.py) |
 
-Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. This branch includes the librarian catalog, draft, file confirmation, publication and public catalog APIs. Sign-in, the upload endpoint and frontend screens are separate Sprint 1 tasks.
+Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends each URL to the matching function. The starter includes the home and librarian pages, an API health check and a CSRF token route. This branch includes the librarian catalog, draft, file confirmation, publication and public catalog APIs, plus session-based registration, login and logout. The upload endpoint and remaining frontend screens are separate Sprint 1 tasks.
 
 ## Open the starter on your computer
 
@@ -62,9 +62,9 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 ### Authentication flow — frontend implementation
 
 - Branch: `task/authentication-flow`, based on `integration/auth-prerequisites`. Both S1-06 (`7deee2b43e1545ef70d255ef957e423c985b3d6c`) and S1-11a (`0c678e68f033c9ed0dbdbd0dd9782963770fc1e6`) are ancestors; the original prerequisite branches were not modified.
-- Frontend files: `frontend/app/auth-provider.tsx`, `frontend/app/site-navigation.tsx`, `frontend/app/login/page.tsx`, `frontend/app/register/page.tsx`, `frontend/app/admin/resources/page.tsx`, `frontend/app/layout.tsx`, `frontend/app/globals.css`, `frontend/lib/auth-routing.ts`, and `frontend/tests/auth-routing.test.ts`.
+- Frontend implementation commit: `1bb54af` — `feat: add frontend authentication flow`; changed `frontend/app/auth-provider.tsx`, `frontend/app/site-navigation.tsx`, `frontend/app/login/page.tsx`, `frontend/app/register/page.tsx`, `frontend/app/admin/resources/page.tsx`, `frontend/app/layout.tsx`, `frontend/app/globals.css`, `frontend/lib/auth-routing.ts`, `frontend/tests/auth-routing.test.ts`, and `README.md`. `pnpm test` — 21 passed; `pnpm exec tsc --noEmit` — passed; `pnpm build` — passed. No tests were rerun for the following documentation-only commit.
 - Registration and login use the existing shared `apiRequest`; login explicitly refreshes CSRF after session creation and calls `getCurrentUser` via the auth provider before redirecting. The provider restores session state from `/users/me` on load, treats 401 as signed out, and avoids showing authenticated navigation while the session is pending. Logout uses `/auth/logout`. Librarian/admin roles use the existing `/admin/resources` route; ordinary or unknown roles go to `/`. The librarian area waits for restoration and redirects guests to login and non-librarians home. These client-side guards are for navigation only; Django remains the authorization boundary.
-- Verification: `pnpm test` — 21 passed; `pnpm exec tsc --noEmit` — passed; `pnpm build` — passed (Next.js 16.4.6). Browser smoke check rendered `/login` and `/register`; registration labels, required inputs, types, and autocomplete values were present. Django was not running for that smoke check, so the session-status notice was expected; form submission against the live backend remains unverified.
+- Browser smoke check rendered `/login` and `/register`; registration labels, required inputs, types, and autocomplete values were present. Django was not running for that smoke check, so the session-status notice was expected; form submission against the live backend remains unverified.
 - Backend focused verification remains 16 tests passed under temporary SQLite settings. Docker/PostgreSQL was unavailable, and PostgreSQL-specific catalog search/concurrent-draft checks still need the project PostgreSQL environment.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
@@ -154,4 +154,4 @@ Search accepts 60 requests per minute per connecting IP in the local setup. Mult
 
 Try publishing an incomplete book and uploading a bad or duplicate file. Each should fail clearly. Then publish a valid book, log out and find it by title. A guest should never see a draft or a private file link. Keep the file private even after its description is published. Use real data for this demo and record what passed and what still needs work.
 
-This is a starting plan. The instructor's PDF contains the full requirements. The sign-in flow and full Sprint 1 demo still need implementation and testing.
+This is a starting plan. The instructor's PDF contains the full requirements. Registration, login, session restoration and logout are implemented on `task/authentication-flow`; full Sprint 1 acceptance and PostgreSQL verification remain.
