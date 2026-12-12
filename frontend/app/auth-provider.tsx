@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { ApiRequestError, apiRequest, getCurrentUser, type ApiUser } from "../lib/api-client";
+import { ApiRequestError, getCurrentUser, logoutUser, type ApiUser } from "../lib/api-client";
 
 interface AuthContextValue {
   user: ApiUser | null;
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     setError("");
     try {
-      await apiRequest("/api/v1/auth/logout", { method: "POST", body: {} });
+      await logoutUser();
       setUser(null);
     } catch (requestError) {
       setError(messageFor(requestError));

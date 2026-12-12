@@ -273,3 +273,7 @@ export async function getCurrentUser(): Promise<ApiUser | null> {
     throw error;
   }
 }
+
+export async function logoutUser(): Promise<void> {
+  await apiRequest(`${API_PREFIX}/auth/logout`, { method: "POST" });
+}
