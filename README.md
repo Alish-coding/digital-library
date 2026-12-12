@@ -42,10 +42,12 @@ Open [http://localhost:3000](http://localhost:3000). The pages open while Django
 - Branch: `task/s1-11a-api-client`, based on `task/s1-02-frontend-setup` to retain the frontend setup work.
 - Commit: `0c678e68f033c9ed0dbdbd0dd9782963770fc1e6` — `feat: add shared API request client`.
 - Changed files in that commit: `frontend/lib/api-client.ts`, `frontend/tests/api-client.test.ts`.
+- Documentation commit: `23640c2c77b5d859372378c59edf26a2859128ab` — `docs: record shared API client verification`; changed `README.md`. No tests were rerun for this documentation-only commit.
 - Implementation: typed `apiRequest`, `initializeCsrf` (including explicit forced refresh), and `getCurrentUser`; same-origin `/api/v1` fetches, session cookies, CSRF for unsafe methods, JSON and FormData support, preserved response envelopes, 204 handling, and normalized errors.
 - Verification: `pnpm test` — 17 passed; `pnpm build` — passed; `pnpm exec tsc --noEmit` — passed. Tests use isolated fetch mocks; live Django integration was not run.
 - Reference note: the supplied `پروژه.pdf` text extraction was unreadable. The implementation follows the readable English `CONTRACTS.md` and `SETUP.md` API/session requirements.
-- Pull request: not opened. Publishing failed because GitHub rejected the CLI account `ahmadxl669` with HTTP 403; GitHub Desktop publication is still pending.
+- Remote branch: published as `origin/task/s1-11a-api-client`.
+- Pull request: not created. The GitHub CLI push was rejected with HTTP 403 for account `ahmadxl669`; GitHub Desktop successfully published the branch and opened the comparison page, but the browser is signed out and no GitHub login is saved in the browser vault. The compare target is `task/s1-02-frontend-setup`.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
