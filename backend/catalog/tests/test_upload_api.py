@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from django.contrib.auth.models import Group, Permission
@@ -15,6 +16,7 @@ from pypdf import PdfWriter
 
 from catalog.models import (
     AuditEvent,
+    Category,
     Collection,
     FileVersion,
     LibrarianCollectionScope,
@@ -129,6 +131,45 @@ class UploadApiTests(TestCase):
             {"file": SimpleUploadedFile(filename, content)},
             **headers,
         )
+
+    def test_librarian_can_publish_a_private_upload_for_guest_search(self):
+        self.librarian_group.permissions.add(*Permission.objects.filter(
+            content_type__app_label="catalog",
+            content_type__model="resource",
+            codename__in=["add_resource", "publish_resource"],
+        ))
+        token = self.login(self.librarian)
+        headers = {"HTTP_X_CSRFTOKEN": token, "content_type": "application/json"}
+        title = "تاریخ کتابخانه"
+        draft = self.client.post("/api/v1/admin/resources", {
+            "governing_collection_id": self.collection.pk,
+            "category_id": Category.objects.create(name="History").pk,
+            "language": "fa",
+            "title": title,
+        }, **headers)
+        self.assertEqual(draft.status_code, 201, draft.content)
+        book = draft.json()["data"]
+        path = f"/api/v1/admin/resources/{book['id']}"
+        upload = self.upload(book["id"], "history.pdf", valid_pdf_bytes(), token)
+        self.assertEqual(upload.status_code, 201, upload.content)
+        file_id = upload.json()["data"]["file_version_id"]
+        confirmed = self.client.post(
+            f"{path}/files/{file_id}/confirm", {"expected_version": book["version"]}, **headers
+        )
+        self.assertEqual(confirmed.status_code, 200, confirmed.content)
+
+        guest = Client(HTTP_HOST="localhost")
+        search = "/api/v1/search"
+        self.assertEqual(guest.get(search, {"q": title}).json()["data"], [])
+        published = self.client.post(
+            f"{path}/publish", {"expected_version": confirmed.json()["data"]["version"]},
+            HTTP_IDEMPOTENCY_KEY=str(uuid4()), **headers
+        )
+        self.assertEqual(published.status_code, 200, published.content)
+        results = guest.get(search, {"q": title}).json()["data"]
+        self.assertEqual([item["id"] for item in results], [book["id"]])
+        self.assertFalse(results[0]["permissions"]["download"])
+        self.assertNotIn("storage_key", results[0])
 
     def test_upload_limits_require_permission_and_return_configured_limit(self):
         guest = self.client.get("/api/v1/admin/upload-limits")
