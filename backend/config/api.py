@@ -1,14 +1,23 @@
+import logging
+
+from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
 from ninja import NinjaAPI
 from ninja.errors import HttpError, ValidationError as NinjaValidationError
 from ninja.security import django_auth
 
-from catalog.access import ManagementAccessError
+from catalog.access import ManagementAccessError, require_management
 from catalog.authentication import logout_user, serialize_user
+from catalog.rate_limits import is_rate_limited
+from catalog.uploads import (
+    SUPPORTED_FILE_TYPES,
+    UploadError,
+    upload_resource_file as create_resource_upload,
+)
 
+logger = logging.getLogger(__name__)
 api = NinjaAPI(title="Digital Library", docs_url=None, openapi_url=None)
 
 
@@ -18,12 +27,19 @@ def _error_response(status, code, message, fields=None):
         error["fields"] = fields
     response = JsonResponse({"error": error}, status=status)
     response["Cache-Control"] = "private, no-store"
+    if status == 429:
+        response["Retry-After"] = "60"
     return response
 
 
 @api.exception_handler(ManagementAccessError)
 def management_access_failure(request, error):
     return _error_response(error.status, error.code, str(error))
+
+
+@api.exception_handler(UploadError)
+def upload_failure(request, error):
+    return _error_response(error.status, error.code, error.message, error.fields)
 
 
 @api.exception_handler(HttpError)
@@ -69,6 +85,12 @@ def not_found_failure(request, error):
     return _error_response(404, "NOT_FOUND", "The requested item was not found.")
 
 
+@api.exception_handler(Exception)
+def unhandled_api_failure(request, error):
+    logger.exception("Unhandled API operation failure")
+    return _error_response(500, "SERVER_ERROR", "The request could not be completed.")
+
+
 @api.get("/health")
 def health(request):
     response = JsonResponse({"data": {"status": "ok"}})
@@ -95,9 +117,59 @@ def logout_current_user(request: HttpRequest):
     return response
 
 
+@api.get("/admin/upload-limits", auth=django_auth)
+def upload_limits(request: HttpRequest):
+    require_management(request.user, "resources.upload_file")
+    response = JsonResponse(
+        {
+            "data": {
+                "max_file_bytes": int(settings.MAX_UPLOAD_BYTES),
+                "file_types": list(SUPPORTED_FILE_TYPES),
+            }
+        }
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api.post("/admin/resources/{resource_id}/files", auth=django_auth)
+def upload_file(request: HttpRequest, resource_id: int):
+    require_management(request.user, "resources.upload_file")
+    if is_rate_limited(request, "upload"):
+        return _error_response(
+            429, "RATE_LIMITED", "Too many requests. Wait a moment and try again."
+        )
+    if request.content_type != "multipart/form-data":
+        return _error_response(
+            422,
+            "INVALID_INPUT",
+            "Send the file as multipart form data.",
+            {"file": "Content-Type must be multipart/form-data."},
+        )
+
+    files = request.FILES.getlist("file")
+    if set(request.FILES.keys()) != {"file"} or len(files) != 1 or request.POST:
+        return _error_response(
+            422,
+            "INVALID_INPUT",
+            "Send exactly one file in the file field.",
+            {"file": "This endpoint accepts only one multipart file field."},
+        )
+
+    result = create_resource_upload(request.user, resource_id, files[0])
+    response = JsonResponse({"data": result}, status=201)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
 @never_cache
-@require_GET
 def csrf_token(request):
+    if request.method != "GET":
+        response = _error_response(
+            405, "METHOD_NOT_ALLOWED", "Use GET for this endpoint."
+        )
+        response["Allow"] = "GET"
+        return response
     response = JsonResponse({"data": {"csrf_token": get_token(request)}})
     response["Cache-Control"] = "private, no-store"
     return response

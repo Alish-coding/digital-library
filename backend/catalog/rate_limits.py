@@ -15,6 +15,7 @@ from django.core.cache import cache
 DEFAULT_RATE_LIMITS = {
     "auth_login": {"limit": 10, "window_seconds": 60},
     "auth_register": {"limit": 5, "window_seconds": 60},
+    "upload": {"limit": 10, "window_seconds": 60},
 }
 
 

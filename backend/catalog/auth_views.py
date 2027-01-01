@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_protect
@@ -17,6 +18,7 @@ from catalog.authentication import (
 from catalog.rate_limits import is_rate_limited
 
 
+logger = logging.getLogger(__name__)
 _REGISTER_FIELDS = {"username", "email", "password", "first_name", "last_name"}
 _LOGIN_FIELDS = {"username", "password"}
 
@@ -102,7 +104,12 @@ def _json_object(
 
 
 def _rate_limit(request: HttpRequest, action: str) -> JsonResponse | None:
-    if is_rate_limited(request, action):
+    try:
+        limited = is_rate_limited(request, action)
+    except Exception:
+        logger.exception("Account rate-limit backend failed")
+        return _error(500, "SERVER_ERROR", "The request could not be completed.")
+    if limited:
         return _error(
             429,
             "RATE_LIMITED",
@@ -133,6 +140,7 @@ def register_view(request: HttpRequest):
     payload.setdefault("last_name", "")
     try:
         user = register_user(payload)
+        user_payload = serialize_user(user)
     except DuplicateUsernameError:
         return _error(409, "DUPLICATE_USERNAME", "This username is already taken.")
     except RegistrationValidationError as error:
@@ -142,8 +150,11 @@ def register_view(request: HttpRequest):
             "Check the highlighted fields.",
             error.fields,
         )
+    except Exception:
+        logger.exception("Account registration failed")
+        return _error(500, "SERVER_ERROR", "The request could not be completed.")
 
-    return _success(serialize_user(user), status=201)
+    return _success(user_payload, status=201)
 
 
 @csrf_protect
@@ -174,11 +185,16 @@ def login_view(request: HttpRequest):
             fields["password"] = "Enter a password."
         return _error(422, "INVALID_INPUT", "Check the highlighted fields.", fields)
 
-    user = login_user(request, username, password)
-    if user is None:
-        return _error(
-            401,
-            "INVALID_CREDENTIALS",
-            "The username or password is incorrect.",
-        )
-    return _success(serialize_user(user))
+    try:
+        user = login_user(request, username, password)
+        if user is None:
+            return _error(
+                401,
+                "INVALID_CREDENTIALS",
+                "The username or password is incorrect.",
+            )
+        user_payload = serialize_user(user)
+    except Exception:
+        logger.exception("Account login failed")
+        return _error(500, "SERVER_ERROR", "The request could not be completed.")
+    return _success(user_payload)
