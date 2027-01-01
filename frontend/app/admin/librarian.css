@@ -1,0 +1,38 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source ".";
+@source "../../components/admin";
+
+body > main:has(> .librarian-panel) {
+  max-width: none;
+  padding: 0;
+}
+
+.librarian-panel nav {
+  display: block;
+  padding: 0;
+}
+
+:where(.librarian-panel, .librarian-panel *) {
+  box-sizing: border-box;
+}
+
+:where(.librarian-panel h1, .librarian-panel h2, .librarian-panel p,
+  .librarian-panel ul, .librarian-panel fieldset) {
+  margin: 0;
+}
+
+:where(.librarian-panel fieldset) {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+}
+
+:where(.librarian-panel input, .librarian-panel select, .librarian-panel textarea) {
+  font: inherit;
+}
+
+:where(.librarian-panel a) {
+  color: inherit;
+  text-decoration: inherit;
+}
