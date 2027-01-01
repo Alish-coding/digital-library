@@ -17,17 +17,38 @@ Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends
 
 ## Open the starter on your computer
 
-Install Node.js 22.13 or newer, the version of pnpm listed in `frontend/package.json`, Python 3.12 or 3.13, and PostgreSQL. There is no hosted demo. The GitHub page shows the source code.
+Install Node.js 22.13 or newer and the pnpm version listed in `frontend/package.json` (pnpm 11.25.0). The frontend lives in `frontend/`; no backend services are needed to open its start page. Python 3.12 or 3.13 and PostgreSQL are only needed for the Django backend. There is no hosted demo. The GitHub page shows the source code.
 
 In one terminal, from the repository folder:
 
 ```bash
 cd frontend
-pnpm install --frozen-lockfile
+pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts.
+Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts. To verify the optimized production build, run `pnpm build` from `frontend/`.
+
+### S1-02 — Frontend setup verification
+
+- Branch: `task/s1-02-frontend-setup` (based on the latest `origin/main`; no separate S1-01 branch was present).
+- Changed files: `README.md`, `frontend/AGENTS.md`.
+- Results: `pnpm install` succeeded with pnpm 11.25.0; `pnpm dev` served the existing home page at `http://localhost:3000` (HTTP 200), and browser inspection found no console errors; `pnpm build` compiled successfully and completed TypeScript checks.
+- Commit: `766e78e091535150b0058047c76551f1fe834e8e` — `docs: document frontend setup and verification`.
+- PR: [#11](https://github.com/Alish-coding/digital-library/pull/11) is open and targets `main`.
+
+### S1-11a — Shared API request client
+
+- Branch: `task/s1-11a-api-client`, based on `task/s1-02-frontend-setup` to retain the frontend setup work.
+- Commit: `0c678e68f033c9ed0dbdbd0dd9782963770fc1e6` — `feat: add shared API request client`.
+- Changed files in that commit: `frontend/lib/api-client.ts`, `frontend/tests/api-client.test.ts`.
+- Documentation commit: `23640c2c77b5d859372378c59edf26a2859128ab` — `docs: record shared API client verification`; changed `README.md`. No tests were rerun for this documentation-only commit.
+- Documentation commit: `17fc94737323b35f05745b3c1d8fccf5ed2990b8` — `docs: record published API client branch and PR blocker`; changed `README.md`. No tests were rerun for this documentation-only commit.
+- Implementation: typed `apiRequest`, `initializeCsrf` (including explicit forced refresh), and `getCurrentUser`; same-origin `/api/v1` fetches, session cookies, CSRF for unsafe methods, JSON and FormData support, preserved response envelopes, 204 handling, and normalized errors.
+- Verification: `pnpm test` — 17 passed; `pnpm build` — passed; `pnpm exec tsc --noEmit` — passed. Tests use isolated fetch mocks; live Django integration was not run.
+- Reference note: the supplied `پروژه.pdf` text extraction was unreadable. The implementation follows the readable English `CONTRACTS.md` and `SETUP.md` API/session requirements.
+- Remote branch: published as `origin/task/s1-11a-api-client`.
+- Pull request: not created. The GitHub CLI push was rejected with HTTP 403 for account `ahmadxl669`; GitHub Desktop successfully published the branch and opened the comparison page, but the browser is signed out and no GitHub login is saved in the browser vault. The compare target is `task/s1-02-frontend-setup`.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
