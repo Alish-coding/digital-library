@@ -17,17 +17,25 @@ Next.js opens `app/page.tsx` at `/`. Django starts through `manage.py` and sends
 
 ## Open the starter on your computer
 
-Install Node.js 22.13 or newer, the version of pnpm listed in `frontend/package.json`, Python 3.12 or 3.13, and PostgreSQL. There is no hosted demo. The GitHub page shows the source code.
+Install Node.js 22.13 or newer and the pnpm version listed in `frontend/package.json` (pnpm 11.25.0). The frontend lives in `frontend/`; no backend services are needed to open its start page. Python 3.12 or 3.13 and PostgreSQL are only needed for the Django backend. There is no hosted demo. The GitHub page shows the source code.
 
 In one terminal, from the repository folder:
 
 ```bash
 cd frontend
-pnpm install --frozen-lockfile
+pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts.
+Open [http://localhost:3000](http://localhost:3000). The pages open while Django is off. The connection button checks Django after it starts. To verify the optimized production build, run `pnpm build` from `frontend/`.
+
+### S1-02 — Frontend setup verification
+
+- Branch: `task/s1-02-frontend-setup` (based on the latest `origin/main`; no separate S1-01 branch was present).
+- Changed files: `README.md`, `frontend/AGENTS.md`.
+- Results: `pnpm install` succeeded with pnpm 11.25.0; `pnpm dev` served the existing home page at `http://localhost:3000` (HTTP 200), and browser inspection found no console errors; `pnpm build` compiled successfully and completed TypeScript checks.
+- Commit: `766e78e091535150b0058047c76551f1fe834e8e` — `docs: document frontend setup and verification`.
+- PR: not created; pushing was rejected with HTTP 403 because the authenticated GitHub account lacks write permission. No PR URL is available yet.
 
 In your local PostgreSQL admin session (`psql`), run these commands. The password prompt keeps the password out of your command history.
 
